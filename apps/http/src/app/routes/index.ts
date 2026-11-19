@@ -20,43 +20,80 @@ import { candidateInterviewRouter, adminInterviewRouter } from '@/modules/interv
 import { adminAIConfigRouter } from '@/modules/ai-config';
 import healthRouter from './health.routes';
 
-import { authMiddleware } from '@/app/middlewares/auth.middleware';
-import { isBlockedMiddleware } from '@/app/middlewares/is-blocked.middleware';
-import { idempotencyMiddleware } from '@/app/middlewares/idempotency.middleware';
+import { authMiddleware as defaultAuthMiddleware } from '@/app/middlewares/auth.middleware';
+import { isBlockedMiddleware as defaultIsBlockedMiddleware } from '@/app/middlewares/is-blocked.middleware';
+import { idempotencyMiddleware as defaultIdempotencyMiddleware } from '@/app/middlewares/idempotency.middleware';
 
-const router = express.Router();
+export interface ApiRouterOptions {
+    authRoute?: express.Router;
+    userRoute?: express.Router;
+    profileRoute?: express.Router;
+    planRoute?: express.Router;
+    subscriptionRoute?: express.Router;
+    offerRoute?: express.Router;
+    categoryRoute?: express.Router;
+    courseRoute?: express.Router;
+    wishlistRoute?: express.Router;
+    bankDetailRoute?: express.Router;
+    walletRoute?: express.Router;
+    couponRoute?: express.Router;
+    enrollmentRoute?: express.Router;
+    lectureRoute?: express.Router;
+    noteRoute?: express.Router;
+    homeworkRoute?: express.Router;
+    uploadRoute?: express.Router;
+    candidateInterviewRoute?: express.Router;
+    adminInterviewRoute?: express.Router;
+    adminAIConfigRoute?: express.Router;
+    healthRoute?: express.Router;
+    authMiddlewareFn?: express.RequestHandler;
+    isBlockedMiddlewareFn?: express.RequestHandler;
+    idempotencyMiddlewareFn?: express.RequestHandler;
+}
 
-router.use(idempotencyMiddleware);
-router.use("/auth", authRouter);
-router.use("/subscriptions", subscriptionRouter);
-router.use("/plans", subscriptionRouter);
-router.use("/plans", planRouter);
-router.use("/offers", offerRouter);
-router.use("/", offerRouter);
-router.use("/categories", categoryRouter);
-router.use("/courses", courseRouter);
-router.use("/lectures", lectureRouter);
-router.use("/notes", noteRouter);
-router.use("/homework", homeworkRouter);
-router.use("/wishlist", wishlistRouter);
-router.use("/bank-details", bankDetailRouter);
-router.use("/admin/bank-details", bankDetailRouter);
-router.use("/banks", bankDetailRouter);
-router.use("/wallet", walletRouter);
-router.use("/wallets", walletRouter);
-router.use("/coupons", couponRouter);
-router.use("/teacher/coupons", couponRouter);
-router.use("/enrollments", enrollmentRouter);
-router.use("/learning", enrollmentRouter);
-router.use("/certificates", enrollmentRouter);
-router.use("/interviews", candidateInterviewRouter);
-router.use("/admin/interviews", adminInterviewRouter);
-router.use("/admin/ai", adminAIConfigRouter);
-router.use("/upload", uploadRouter);
-router.use("/users", authMiddleware, isBlockedMiddleware, userRouter);
-router.use("/profile", authMiddleware, isBlockedMiddleware, profileRouter);
+export function createApiRouter(options: ApiRouterOptions = {}): express.Router {
+    const router = express.Router();
 
-router.use("/health", healthRouter);
+    const idempotency = options.idempotencyMiddlewareFn ?? defaultIdempotencyMiddleware;
+    const authMw = options.authMiddlewareFn ?? defaultAuthMiddleware;
+    const isBlockedMw = options.isBlockedMiddlewareFn ?? defaultIsBlockedMiddleware;
+
+    router.use(idempotency);
+    router.use("/auth", options.authRoute ?? authRouter);
+    router.use("/subscriptions", options.subscriptionRoute ?? subscriptionRouter);
+    router.use("/plans", options.subscriptionRoute ?? subscriptionRouter);
+    router.use("/plans", options.planRoute ?? planRouter);
+    router.use("/offers", options.offerRoute ?? offerRouter);
+    router.use("/", options.offerRoute ?? offerRouter);
+    router.use("/categories", options.categoryRoute ?? categoryRouter);
+    router.use("/courses", options.courseRoute ?? courseRouter);
+    router.use("/lectures", options.lectureRoute ?? lectureRouter);
+    router.use("/notes", options.noteRoute ?? noteRouter);
+    router.use("/homework", options.homeworkRoute ?? homeworkRouter);
+    router.use("/wishlist", options.wishlistRoute ?? wishlistRouter);
+    router.use("/bank-details", options.bankDetailRoute ?? bankDetailRouter);
+    router.use("/admin/bank-details", options.bankDetailRoute ?? bankDetailRouter);
+    router.use("/banks", options.bankDetailRoute ?? bankDetailRouter);
+    router.use("/wallet", options.walletRoute ?? walletRouter);
+    router.use("/wallets", options.walletRoute ?? walletRouter);
+    router.use("/coupons", options.couponRoute ?? couponRouter);
+    router.use("/teacher/coupons", options.couponRoute ?? couponRouter);
+    router.use("/enrollments", options.enrollmentRoute ?? enrollmentRouter);
+    router.use("/learning", options.enrollmentRoute ?? enrollmentRouter);
+    router.use("/certificates", options.enrollmentRoute ?? enrollmentRouter);
+    router.use("/interviews", options.candidateInterviewRoute ?? candidateInterviewRouter);
+    router.use("/admin/interviews", options.adminInterviewRoute ?? adminInterviewRouter);
+    router.use("/admin/ai", options.adminAIConfigRoute ?? adminAIConfigRouter);
+    router.use("/upload", options.uploadRoute ?? uploadRouter);
+    router.use("/users", authMw, isBlockedMw, options.userRoute ?? userRouter);
+    router.use("/profile", authMw, isBlockedMw, options.profileRoute ?? profileRouter);
+
+    router.use("/health", options.healthRoute ?? healthRouter);
+
+    return router;
+}
+
+const router = createApiRouter();
 
 export { healthRouter };
 export default router;

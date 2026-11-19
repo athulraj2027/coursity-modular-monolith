@@ -3,10 +3,12 @@ import { NextFunction, Request, Response } from "express";
 import { z, ZodError } from "zod";
 import { ApiResponse } from "@/shared/utils/api-response";
 
-export default function validate(schema: z.ZodSchema) {
+export type ValidationTarget = "body" | "query" | "params" | "headers";
+
+export function validate(schema: z.ZodSchema, target: ValidationTarget = "body") {
     return async (req: Request, res: Response, next: NextFunction) => {
         try {
-            if (!req.body || typeof req.body !== "object") {
+            if (target === "body" && (!req.body || typeof req.body !== "object")) {
                 return ApiResponse.error(
                     res,
                     "Request body is required and must be JSON",
@@ -16,8 +18,9 @@ export default function validate(schema: z.ZodSchema) {
                 );
             }
 
-            const parsed = await schema.parseAsync(req.body);
-            req.body = parsed;
+            const dataToValidate = (req as any)[target] ?? {};
+            const parsed = await schema.parseAsync(dataToValidate);
+            (req as any)[target] = parsed;
             next();
         } catch (error) {
             if (error instanceof ZodError) {
@@ -39,3 +42,4 @@ export default function validate(schema: z.ZodSchema) {
     };
 }
 
+export default validate;
