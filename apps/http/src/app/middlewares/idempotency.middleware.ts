@@ -3,12 +3,13 @@ import { STATUS_CODES } from "@/app/config/status";
 import { BadRequestError, ConflictError, UnprocessableEntityError } from "@/app/errors";
 import {
     IIdempotencyService,
+    IIdempotencyMiddlewareService,
     idempotencyService as defaultService,
     IdempotencyOptions,
 } from "@/infrastructure/idempotency";
 
 export const createIdempotencyMiddleware = (
-    service: IIdempotencyService = defaultService,
+    service: IIdempotencyMiddlewareService = defaultService,
     options: IdempotencyOptions = {}
 ) => {
     const {
