@@ -5,6 +5,7 @@ import { PrismaAIConfigVersionRepository } from "./infrastructure/repositories/p
 import { PrismaAIAuditLogRepository } from "./infrastructure/repositories/prisma-ai-audit-log.repository";
 import { AesEncryptedSecretStorage } from "./infrastructure/security/aes-encrypted-secret.storage";
 import { ProviderConnectivityChecker } from "./infrastructure/validation/provider-connectivity.checker";
+import { seedDefaultAIProviders } from "./infrastructure/seed/default-ai-providers.seed";
 
 import { ManageProvidersUseCase } from "./application/use-cases/manage-providers.usecase";
 import { ManageModelsUseCase } from "./application/use-cases/manage-models.usecase";
@@ -15,63 +16,207 @@ import { GetPublishedInternalConfigUseCase } from "./application/use-cases/get-p
 
 import { AdminAIConfigController } from "./presentation/controllers/admin-ai-config.controller";
 import { InternalAIConfigController } from "./presentation/controllers/internal-ai-config.controller";
-import { AdminAIConfigRoutes } from "./presentation/routes/admin-ai-config.routes";
-import { InternalAIConfigRoutes } from "./presentation/routes/internal-ai-config.routes";
+import { AdminAIConfigRoutes, AdminAIConfigRouteOptions } from "./presentation/routes/admin-ai-config.routes";
+import { InternalAIConfigRoutes, InternalAIConfigRouteOptions } from "./presentation/routes/internal-ai-config.routes";
 
-// 1. Singletons & Infrastructure
-export const aiProviderRepository = new PrismaAIProviderRepository();
-export const aiModelRepository = new PrismaAIModelRepository();
-export const aiCredentialRepository = new PrismaAICredentialRepository();
-export const aiConfigVersionRepository = new PrismaAIConfigVersionRepository();
-export const aiAuditLogRepository = new PrismaAIAuditLogRepository();
-export const secretsStorageService = new AesEncryptedSecretStorage();
-export const providerHealthChecker = new ProviderConnectivityChecker();
+import {
+  IAIProviderRepository,
+  IAIModelRepository,
+  IAICredentialRepository,
+  IAIConfigVersionRepository,
+  IAIAuditLogRepository,
+} from "./domain/repositories/ai-config.repository.interfaces";
+import {
+  ISecretsStorageService,
+  IProviderHealthChecker,
+} from "./domain/services/ai-config.services.interfaces";
 
-// 2. Application Use Cases
-export const manageProvidersUseCase = new ManageProvidersUseCase(
-  aiProviderRepository,
-  aiAuditLogRepository
-);
-export const manageModelsUseCase = new ManageModelsUseCase(
-  aiModelRepository,
-  aiProviderRepository,
-  aiAuditLogRepository
-);
-export const manageCredentialsUseCase = new ManageCredentialsUseCase(
-  aiCredentialRepository,
-  aiProviderRepository,
+// ============================================================================
+// Module Factory Dependencies & Interface
+// ============================================================================
+
+export interface AIConfigModuleDependencies {
+  providerRepository?: IAIProviderRepository;
+  modelRepository?: IAIModelRepository;
+  credentialRepository?: IAICredentialRepository;
+  configVersionRepository?: IAIConfigVersionRepository;
+  auditLogRepository?: IAIAuditLogRepository;
+  secretsStorageService?: ISecretsStorageService;
+  providerHealthChecker?: IProviderHealthChecker;
+  seeder?: () => Promise<void>;
+  adminRouteOptions?: AdminAIConfigRouteOptions;
+  internalRouteOptions?: InternalAIConfigRouteOptions;
+}
+
+export interface AIConfigModule {
+  // Repositories & Services
+  providerRepository: IAIProviderRepository;
+  modelRepository: IAIModelRepository;
+  credentialRepository: IAICredentialRepository;
+  configVersionRepository: IAIConfigVersionRepository;
+  auditLogRepository: IAIAuditLogRepository;
+  secretsStorageService: ISecretsStorageService;
+  providerHealthChecker: IProviderHealthChecker;
+
+  // Use Cases
+  manageProvidersUseCase: ManageProvidersUseCase;
+  manageModelsUseCase: ManageModelsUseCase;
+  manageCredentialsUseCase: ManageCredentialsUseCase;
+  testCredentialUseCase: TestCredentialUseCase;
+  manageConfigVersionUseCase: ManageConfigVersionUseCase;
+  getPublishedInternalConfigUseCase: GetPublishedInternalConfigUseCase;
+
+  // Controllers
+  adminAIConfigController: AdminAIConfigController;
+  internalAIConfigController: InternalAIConfigController;
+
+  // Routers
+  adminAIConfigRouter: ReturnType<typeof AdminAIConfigRoutes.prototype.router.use> extends never ? any : any;
+  internalAIConfigRouter: ReturnType<typeof InternalAIConfigRoutes.prototype.router.use> extends never ? any : any;
+}
+
+export function createAIConfigModule(
+  deps: AIConfigModuleDependencies = {}
+): AIConfigModule {
+  // 1. Repositories & Services
+  const providerRepository = deps.providerRepository ?? new PrismaAIProviderRepository();
+  const modelRepository = deps.modelRepository ?? new PrismaAIModelRepository();
+  const credentialRepository = deps.credentialRepository ?? new PrismaAICredentialRepository();
+  const configVersionRepository = deps.configVersionRepository ?? new PrismaAIConfigVersionRepository();
+  const auditLogRepository = deps.auditLogRepository ?? new PrismaAIAuditLogRepository();
+  const secretsStorageService = deps.secretsStorageService ?? new AesEncryptedSecretStorage();
+  const providerHealthChecker = deps.providerHealthChecker ?? new ProviderConnectivityChecker();
+  const seeder = deps.seeder ?? seedDefaultAIProviders;
+
+  // 2. Application Use Cases
+  const manageProvidersUseCase = new ManageProvidersUseCase(
+    providerRepository,
+    auditLogRepository,
+    seeder
+  );
+  const manageModelsUseCase = new ManageModelsUseCase(
+    modelRepository,
+    providerRepository,
+    auditLogRepository
+  );
+  const manageCredentialsUseCase = new ManageCredentialsUseCase(
+    credentialRepository,
+    providerRepository,
+    secretsStorageService,
+    auditLogRepository
+  );
+  const testCredentialUseCase = new TestCredentialUseCase(
+    credentialRepository,
+    providerRepository,
+    secretsStorageService,
+    providerHealthChecker
+  );
+  const manageConfigVersionUseCase = new ManageConfigVersionUseCase(
+    configVersionRepository,
+    auditLogRepository
+  );
+  const getPublishedInternalConfigUseCase = new GetPublishedInternalConfigUseCase(
+    configVersionRepository,
+    secretsStorageService
+  );
+
+  // 3. Presentation Controllers
+  const adminAIConfigController = new AdminAIConfigController(
+    manageProvidersUseCase,
+    manageModelsUseCase,
+    manageCredentialsUseCase,
+    testCredentialUseCase,
+    manageConfigVersionUseCase
+  );
+  const internalAIConfigController = new InternalAIConfigController(
+    getPublishedInternalConfigUseCase
+  );
+
+  // 4. Presentation Routers
+  const adminRoutes = new AdminAIConfigRoutes(adminAIConfigController, deps.adminRouteOptions);
+  const internalRoutes = new InternalAIConfigRoutes(
+    internalAIConfigController,
+    deps.internalRouteOptions
+  );
+
+  return {
+    providerRepository,
+    modelRepository,
+    credentialRepository,
+    configVersionRepository,
+    auditLogRepository,
+    secretsStorageService,
+    providerHealthChecker,
+    manageProvidersUseCase,
+    manageModelsUseCase,
+    manageCredentialsUseCase,
+    testCredentialUseCase,
+    manageConfigVersionUseCase,
+    getPublishedInternalConfigUseCase,
+    adminAIConfigController,
+    internalAIConfigController,
+    adminAIConfigRouter: adminRoutes.router,
+    internalAIConfigRouter: internalRoutes.router,
+  };
+}
+
+// ============================================================================
+// Singleton Default Exports (100% Backward Compatibility)
+// ============================================================================
+
+const defaultModule = createAIConfigModule();
+
+export const {
+  providerRepository: aiProviderRepository,
+  modelRepository: aiModelRepository,
+  credentialRepository: aiCredentialRepository,
+  configVersionRepository: aiConfigVersionRepository,
+  auditLogRepository: aiAuditLogRepository,
   secretsStorageService,
-  aiAuditLogRepository
-);
-export const testCredentialUseCase = new TestCredentialUseCase(
-  aiCredentialRepository,
-  aiProviderRepository,
-  secretsStorageService,
-  providerHealthChecker
-);
-export const manageConfigVersionUseCase = new ManageConfigVersionUseCase(
-  aiConfigVersionRepository,
-  aiAuditLogRepository
-);
-export const getPublishedInternalConfigUseCase = new GetPublishedInternalConfigUseCase(
-  aiConfigVersionRepository,
-  secretsStorageService
-);
-
-// 3. Presentation Controllers
-export const adminAIConfigController = new AdminAIConfigController(
+  providerHealthChecker,
   manageProvidersUseCase,
   manageModelsUseCase,
   manageCredentialsUseCase,
   testCredentialUseCase,
-  manageConfigVersionUseCase
-);
-export const internalAIConfigController = new InternalAIConfigController(
-  getPublishedInternalConfigUseCase
-);
+  manageConfigVersionUseCase,
+  getPublishedInternalConfigUseCase,
+  adminAIConfigController,
+  internalAIConfigController,
+  adminAIConfigRouter,
+  internalAIConfigRouter,
+} = defaultModule;
 
-// 4. Routers
-export const adminAIConfigRouter = new AdminAIConfigRoutes(adminAIConfigController).router;
-export const internalAIConfigRouter = new InternalAIConfigRoutes(internalAIConfigController).router;
+// ============================================================================
+// Public Re-Exports
+// ============================================================================
+
+// Domain
+export * from "./domain/entities/ai-config.entities";
+export * from "./domain/repositories/ai-config.repository.interfaces";
+export * from "./domain/services/ai-config.services.interfaces";
+export * from "./domain/errors/ai-config.errors";
+export * from "./domain/policies/ai-credential.policy";
+export * from "./domain/policies/ai-config-version.policy";
+
+// Application
+export * from "./application/dtos/ai-config.dtos";
+export * from "./application/use-cases/manage-providers.usecase";
+export * from "./application/use-cases/manage-models.usecase";
+export * from "./application/use-cases/manage-credentials.usecase";
+export * from "./application/use-cases/test-credential.usecase";
+export * from "./application/use-cases/manage-config-version.usecase";
+export * from "./application/use-cases/get-published-internal-config.usecase";
+
+// Infrastructure
+export * from "./infrastructure/security/aes-encrypted-secret.storage";
+export * from "./infrastructure/validation/provider-connectivity.checker";
+export * from "./infrastructure/seed/default-ai-providers.seed";
+
+// Presentation
+export * from "./presentation/schemas/ai-config.schemas";
+export * from "./presentation/controllers/admin-ai-config.controller";
+export * from "./presentation/controllers/internal-ai-config.controller";
+export * from "./presentation/routes/admin-ai-config.routes";
+export * from "./presentation/routes/internal-ai-config.routes";
 
 export default adminAIConfigRouter;

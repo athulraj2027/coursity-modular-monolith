@@ -1,4 +1,3 @@
-import crypto from "crypto";
 import {
   IAICredentialRepository,
   IAIProviderRepository,
@@ -6,7 +5,11 @@ import {
 } from "../../domain/repositories/ai-config.repository.interfaces";
 import { ISecretsStorageService } from "../../domain/services/ai-config.services.interfaces";
 import { CreateAICredentialDto, RotateAICredentialDto } from "../dtos/ai-config.dtos";
-import { BadRequestError, NotFoundError } from "@/app/errors";
+import {
+  AICredentialNotFoundError,
+  AIProviderNotFoundError,
+} from "../../domain/errors/ai-config.errors";
+import { AICredentialPolicy } from "../../domain/policies/ai-credential.policy";
 
 export class ManageCredentialsUseCase {
   constructor(
@@ -22,7 +25,13 @@ export class ManageCredentialsUseCase {
     return list.map((c) => ({
       id: c.id,
       providerId: c.providerId,
-      provider: (c as any).provider ? { id: (c as any).provider.id, name: (c as any).provider.name, slug: (c as any).provider.slug } : undefined,
+      provider: (c as any).provider
+        ? {
+            id: (c as any).provider.id,
+            name: (c as any).provider.name,
+            slug: (c as any).provider.slug,
+          }
+        : undefined,
       name: c.name,
       lastFour: c.lastFour,
       status: c.status,
@@ -37,18 +46,15 @@ export class ManageCredentialsUseCase {
   }
 
   async createCredential(dto: CreateAICredentialDto, adminUserId: string) {
-    const rawKey = dto.apiKey?.trim();
-    if (!rawKey) {
-      throw new BadRequestError("API Key is required to create a credential.");
-    }
+    const rawKey = AICredentialPolicy.validateRawKey(dto.apiKey);
 
     const provider = await this.providerRepo.findById(dto.providerId);
     if (!provider) {
-      throw new NotFoundError(`AI Provider "${dto.providerId}" not found.`);
+      throw new AIProviderNotFoundError(dto.providerId);
     }
 
-    const lastFour = rawKey.length > 4 ? rawKey.slice(-4) : rawKey;
-    const secretRef = `ai-interview/${provider.slug}/${crypto.randomUUID()}`;
+    const lastFour = AICredentialPolicy.maskSecret(rawKey);
+    const secretRef = AICredentialPolicy.generateSecretReference(provider.slug);
 
     // 1. Store encrypted secret in vault
     await this.secretsStorage.storeSecret(secretRef, rawKey);
@@ -85,15 +91,11 @@ export class ManageCredentialsUseCase {
   async rotateCredential(id: string, dto: RotateAICredentialDto, adminUserId: string) {
     const existing = await this.credentialRepo.findById(id);
     if (!existing) {
-      throw new NotFoundError(`AI Credential "${id}" not found.`);
+      throw new AICredentialNotFoundError(id);
     }
 
-    const rawKey = dto.apiKey?.trim();
-    if (!rawKey) {
-      throw new BadRequestError("New API Key is required for credential rotation.");
-    }
-
-    const lastFour = rawKey.length > 4 ? rawKey.slice(-4) : rawKey;
+    const rawKey = AICredentialPolicy.validateRawKey(dto.apiKey);
+    const lastFour = AICredentialPolicy.maskSecret(rawKey);
 
     // 1. Store updated encrypted secret under same or new reference
     await this.secretsStorage.storeSecret(existing.secretReference, rawKey);
@@ -131,7 +133,7 @@ export class ManageCredentialsUseCase {
   async revokeCredential(id: string, adminUserId: string) {
     const existing = await this.credentialRepo.findById(id);
     if (!existing) {
-      throw new NotFoundError(`AI Credential "${id}" not found.`);
+      throw new AICredentialNotFoundError(id);
     }
 
     // Revoke in DB and purge secret from vault

@@ -1,6 +1,7 @@
 import { seedPlansIfEmpty } from "@/modules/plan";
 import { seedCategoriesIfEmpty } from "@/modules/category";
 import { seedOffersIfEmpty } from "@/modules/offer";
+import { seedDefaultAIProviders } from "@/modules/ai-config";
 
 export interface ISeedTask {
     readonly name: string;
@@ -83,6 +84,10 @@ export const defaultSeedTasks: ISeedTask[] = [
     {
         name: "standard categories",
         run: seedCategoriesIfEmpty,
+    },
+    {
+        name: "default AI providers",
+        run: seedDefaultAIProviders,
     },
 ];
 

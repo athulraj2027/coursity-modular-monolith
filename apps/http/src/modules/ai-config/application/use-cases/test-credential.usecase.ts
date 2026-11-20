@@ -7,7 +7,12 @@ import {
   IProviderHealthChecker,
   ProviderHealthTestResult,
 } from "../../domain/services/ai-config.services.interfaces";
-import { NotFoundError, BadRequestError } from "@/app/errors";
+import {
+  AICredentialNotFoundError,
+  AICredentialRevokedError,
+  AIProviderNotFoundError,
+} from "../../domain/errors/ai-config.errors";
+import { AICredentialPolicy } from "../../domain/policies/ai-credential.policy";
 
 export class TestCredentialUseCase {
   constructor(
@@ -20,19 +25,19 @@ export class TestCredentialUseCase {
   async testCredentialById(credentialId: string): Promise<ProviderHealthTestResult> {
     const credential = await this.credentialRepo.findById(credentialId);
     if (!credential) {
-      throw new NotFoundError(`AI Credential "${credentialId}" not found.`);
+      throw new AICredentialNotFoundError(credentialId);
     }
 
-    if (credential.status === "REVOKED") {
-      throw new BadRequestError("Cannot test a revoked credential.");
+    if (!AICredentialPolicy.canTestConnectivity(credential.status)) {
+      throw new AICredentialRevokedError(credentialId);
     }
 
     const provider = await this.providerRepo.findById(credential.providerId);
     if (!provider) {
-      throw new NotFoundError(`Provider for credential "${credentialId}" not found.`);
+      throw new AIProviderNotFoundError(credential.providerId);
     }
 
-    // 1. Fetch secret value
+    // 1. Fetch secret value from vault
     const secretValue = await this.secretsStorage.getSecret(credential.secretReference);
     if (!secretValue) {
       return {
@@ -44,7 +49,7 @@ export class TestCredentialUseCase {
       };
     }
 
-    // 2. Perform test
+    // 2. Perform test via Strategy Pattern
     const result = await this.healthChecker.testConnectivity(provider.slug, secretValue);
 
     // 3. Update credential test stats in database

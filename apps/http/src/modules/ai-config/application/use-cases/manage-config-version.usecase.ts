@@ -3,7 +3,10 @@ import {
   IAIAuditLogRepository,
 } from "../../domain/repositories/ai-config.repository.interfaces";
 import { SaveDraftConfigDto } from "../dtos/ai-config.dtos";
-import { BadRequestError, NotFoundError } from "@/app/errors";
+import {
+  AIConfigVersionNotFoundError,
+} from "../../domain/errors/ai-config.errors";
+import { AIConfigVersionPolicy } from "../../domain/policies/ai-config-version.policy";
 
 export class ManageConfigVersionUseCase {
   constructor(
@@ -30,6 +33,8 @@ export class ManageConfigVersionUseCase {
   }
 
   async saveDraft(dto: SaveDraftConfigDto, adminUserId: string) {
+    AIConfigVersionPolicy.validateAgentMatrix(dto.agentConfigs);
+
     let draft = await this.versionRepo.findDraft();
 
     if (!draft) {
@@ -63,12 +68,10 @@ export class ManageConfigVersionUseCase {
   async publish(versionId: string, adminUserId: string) {
     const target = await this.versionRepo.findById(versionId);
     if (!target) {
-      throw new NotFoundError(`Config Version "${versionId}" not found.`);
+      throw new AIConfigVersionNotFoundError(versionId);
     }
 
-    if (target.status === "PUBLISHED") {
-      throw new BadRequestError(`Config Version v${target.version} is already published.`);
-    }
+    AIConfigVersionPolicy.assertCanPublish(target.status, target.version);
 
     const published = await this.versionRepo.publishVersion(versionId, adminUserId);
 
@@ -87,7 +90,7 @@ export class ManageConfigVersionUseCase {
   async rollback(targetVersionId: string, adminUserId: string) {
     const target = await this.versionRepo.findById(targetVersionId);
     if (!target) {
-      throw new NotFoundError(`Target Config Version "${targetVersionId}" not found for rollback.`);
+      throw new AIConfigVersionNotFoundError(targetVersionId);
     }
 
     const newPublished = await this.versionRepo.rollbackToVersion(targetVersionId, adminUserId);
@@ -98,10 +101,7 @@ export class ManageConfigVersionUseCase {
       resourceType: "CONFIG_VERSION",
       resourceId: newPublished.id,
       versionId: newPublished.id,
-      metadata: {
-        fromTargetVersion: target.version,
-        newVersion: newPublished.version,
-      },
+      metadata: { targetVersionId, restoredVersion: newPublished.version },
     });
 
     return newPublished;
