@@ -20,12 +20,10 @@ import {
 import { Button } from "@/components/ui/button"
 import {
   DataTableTemplate,
-  UserDetailsDrawer,
-  BlockUserModal,
-  VerifyTeacherModal,
   type TableColumn,
   type TableMetricCard,
 } from "@/components/common"
+import { UserDetailsDrawer, BlockUserModal, VerifyTeacherModal } from "../components"
 import { useUsers, useBlockUser, useApproveTeacher } from "../hooks/useUsers"
 import { useDebounce } from "@/hooks/use-debounce"
 import type { BackendUser, AuthProvider, ApprovalStatus } from "../types/user-management.types"

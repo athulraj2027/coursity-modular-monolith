@@ -1,7 +1,7 @@
 import { env } from "./env"
 import { queryClient } from "./query-client"
 import { toast } from "./toast"
-import { AUTH_API_ROUTES } from "@/features/auth/constants/routes.constants"
+import { AUTH_API_ROUTES, CURRENT_USER_QUERY_KEY } from "@/constants/auth"
 
 const API_BASE_URL = env.VITE_API_URL
 
@@ -163,7 +163,7 @@ export async function refreshAccessToken(): Promise<boolean> {
       const success = response.ok
       if (success) {
         // Automatically sync current user in TanStack Query
-        queryClient.invalidateQueries({ queryKey: ["currentUser"] })
+        queryClient.invalidateQueries({ queryKey: CURRENT_USER_QUERY_KEY })
       }
       return success
     } catch {
@@ -197,7 +197,7 @@ function handleAuthFailure(errorMessage?: string, isBlocked?: boolean) {
     localStorage.removeItem("user")
     localStorage.removeItem("accessToken")
     localStorage.removeItem("refreshToken")
-    queryClient.setQueryData(["currentUser"], null)
+    queryClient.setQueryData(CURRENT_USER_QUERY_KEY, null)
   } catch {
     // ignore
   }

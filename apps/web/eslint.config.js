@@ -19,4 +19,26 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    files: [
+      'src/components/common/**/*.{ts,tsx}',
+      'src/components/ui/**/*.{ts,tsx}',
+      'src/lib/**/*.{ts,tsx}',
+      'src/constants/**/*.{ts,tsx}',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@/features/*', '@/features/**'],
+              message:
+                'Shared layers (components/common, components/ui, lib, constants) must not depend on feature modules.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 ])

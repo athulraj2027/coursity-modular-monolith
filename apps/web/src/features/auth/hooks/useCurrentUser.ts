@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
+import { CURRENT_USER_QUERY_KEY } from "@/constants/auth"
 import { authApi } from "../api/auth.api"
 import { useIsRefreshingToken } from "./useIsRefreshingToken"
 import type { User } from "../types"
@@ -7,7 +8,7 @@ export function useCurrentUser() {
   const isRefreshing = useIsRefreshingToken()
 
   const query = useQuery<User | null>({
-    queryKey: ["currentUser"],
+    queryKey: CURRENT_USER_QUERY_KEY,
     queryFn: async () => {
       try {
         return await authApi.getCurrentUser()

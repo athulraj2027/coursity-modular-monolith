@@ -48,15 +48,15 @@ import {
   CountrySelect,
   PhoneInputWithCountry,
   LoadingScreen,
-  SubmitVerificationModal,
   SearchInput,
   QualificationsArrayInput,
   useConfirmDialog,
   FileDocumentCard,
   FilePreviewModal,
 } from "@/components/common"
+import { SubmitVerificationModal } from "../components/SubmitVerificationModal"
 import { toast } from "@/lib/toast"
-import { useUploadFile } from "@/features/dashboard/hooks/useUpload"
+import { useUploadFile } from "@/lib/upload"
 import { useProfile, useUpdateTeacherProfile, useSubmitTeacherVerification } from "../hooks/useProfile"
 import { EXPERTISE_CATEGORIES } from "../constants/expertise.constants"
 import { validateTeacherForm } from "../schemas/profile.schema"

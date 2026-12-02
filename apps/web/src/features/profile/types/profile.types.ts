@@ -1,3 +1,7 @@
+import type { QualificationItem } from "@/components/common/QualificationsArrayInput"
+
+export type { QualificationItem }
+
 export type UserRole = "STUDENT" | "TEACHER" | "ADMIN"
 export type AuthProvider = "LOCAL" | "GOOGLE"
 export type ApprovalStatus = "PENDING" | "IN_PROGRESS" | "VERIFIED" | "REVOKED" | "REDO"
@@ -11,12 +15,6 @@ export interface UserProfileModel {
   country: string | null
   createdAt: string
   updatedAt: string
-}
-
-export interface QualificationItem {
-  title: string
-  institution?: string | null
-  year: string
 }
 
 export function normalizeQualifications(raw: any): QualificationItem[] {

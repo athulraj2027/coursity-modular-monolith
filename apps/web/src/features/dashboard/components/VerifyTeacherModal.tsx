@@ -15,10 +15,10 @@ import {
   FileText,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import type { BackendUser, ApprovalStatus } from "@/features/dashboard/types/user-management.types"
-import { verifyTeacherSchema } from "@/features/profile"
+import type { BackendUser, ApprovalStatus } from "../types/user-management.types"
+import { verifyTeacherSchema } from "@/features/profile/schemas/profile.schema"
 import { normalizeQualifications } from "@/features/profile/types/profile.types"
-import { FileDocumentCard, FilePreviewModal } from "./FileDocumentCard"
+import { FileDocumentCard, FilePreviewModal } from "@/components/common/FileDocumentCard"
 
 export interface VerifyTeacherModalProps {
   user: BackendUser | null

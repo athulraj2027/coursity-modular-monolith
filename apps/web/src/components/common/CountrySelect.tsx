@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react"
 import { ChevronDown, Search, Check, Globe } from "lucide-react"
-import { COUNTRIES_LIST, type CountryOption, getCountryByName } from "@/features/profile/constants/countries.constants"
+import { COUNTRIES_LIST, type CountryOption, getCountryByName } from "@/constants/countries"
 import { cn } from "@/lib/utils"
 
 export interface CountrySelectProps {

@@ -1,7 +1,7 @@
 import React, { useMemo, useState, useEffect } from "react"
 import { Ban, ShieldCheck, Mail, Shield, AlertTriangle } from "lucide-react"
-import { ConfirmationModal } from "./ConfirmationModal"
-import type { BackendUser } from "@/features/dashboard/types/user-management.types"
+import { ConfirmationModal } from "@/components/common/ConfirmationModal"
+import type { BackendUser } from "../types/user-management.types"
 
 export interface BlockUserModalProps {
   user: BackendUser | null

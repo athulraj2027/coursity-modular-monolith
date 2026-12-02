@@ -20,15 +20,13 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
-  VerifyTeacherModal,
-  UserDetailsDrawer,
-  BlockUserModal,
-} from "@/components/common"
-import {
   AdminRevenueChart,
   AdminUserGrowthChart,
   AdminCategoryDistributionChart,
   AdminVerificationFunnelChart,
+  VerifyTeacherModal,
+  UserDetailsDrawer,
+  BlockUserModal,
 } from "../components"
 import { useUsers, useApproveTeacher, useBlockUser, useAdminAnalytics } from "../hooks/useUsers"
 import { useAdminCourseMetrics, useAdminCourses } from "@/features/course/hooks/useCourses"

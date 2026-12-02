@@ -1,8 +1,8 @@
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
-import { uploadApi } from "../api/upload.api"
-import type { UploadFileOptions } from "../types/upload.types"
 import { toast } from "@/lib/toast"
+import { uploadApi } from "./upload.api"
+import type { UploadFileOptions } from "./upload.types"
 
 export interface UploadMutationParams {
   file: File
