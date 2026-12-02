@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { wishlistApi } from "../api/wishlist.api";
 import { wishlistKeys } from "../api/wishlist.keys";
-import { useCurrentUser } from "@/features/auth";
+import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser";
 import { toast } from "@/lib/toast";
 import type { WishlistQueryParams } from "../types/wishlist.types";
 

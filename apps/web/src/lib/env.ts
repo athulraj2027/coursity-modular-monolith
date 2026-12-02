@@ -1,5 +1,32 @@
 import { z } from "zod"
 
+type RuntimeEnvMap = Partial<
+  Record<
+    | "VITE_API_URL"
+    | "VITE_AI_INTERVIEW_WS_URL"
+    | "VITE_APP_NAME"
+    | "VITE_APP_URL"
+    | "VITE_GOOGLE_CLIENT_ID"
+    | "VITE_ENABLE_DEVTOOLS",
+    string
+  >
+>
+
+declare global {
+  interface Window {
+    __ENV__?: RuntimeEnvMap
+  }
+}
+
+function getEnvValue(key: keyof RuntimeEnvMap): string | undefined {
+  const runtimeValue =
+    typeof window !== "undefined" ? window.__ENV__?.[key] : undefined
+  if (runtimeValue !== undefined) {
+    return runtimeValue
+  }
+  return import.meta.env[key]
+}
+
 const envSchema = z.object({
   VITE_API_URL: z
     .string()
@@ -22,12 +49,12 @@ const envSchema = z.object({
 })
 
 const parsed = envSchema.safeParse({
-  VITE_API_URL: import.meta.env.VITE_API_URL,
-  VITE_AI_INTERVIEW_WS_URL: import.meta.env.VITE_AI_INTERVIEW_WS_URL,
-  VITE_APP_NAME: import.meta.env.VITE_APP_NAME,
-  VITE_APP_URL: import.meta.env.VITE_APP_URL,
-  VITE_GOOGLE_CLIENT_ID: import.meta.env.VITE_GOOGLE_CLIENT_ID,
-  VITE_ENABLE_DEVTOOLS: import.meta.env.VITE_ENABLE_DEVTOOLS,
+  VITE_API_URL: getEnvValue("VITE_API_URL"),
+  VITE_AI_INTERVIEW_WS_URL: getEnvValue("VITE_AI_INTERVIEW_WS_URL"),
+  VITE_APP_NAME: getEnvValue("VITE_APP_NAME"),
+  VITE_APP_URL: getEnvValue("VITE_APP_URL"),
+  VITE_GOOGLE_CLIENT_ID: getEnvValue("VITE_GOOGLE_CLIENT_ID"),
+  VITE_ENABLE_DEVTOOLS: getEnvValue("VITE_ENABLE_DEVTOOLS"),
   MODE: import.meta.env.MODE,
   DEV: import.meta.env.DEV,
   PROD: import.meta.env.PROD,

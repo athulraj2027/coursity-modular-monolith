@@ -5,11 +5,12 @@ import {
   TEACHER_NAV_LINKS,
   type NavCalloutConfig,
 } from "@/constants/navbar"
-import { HERO_CONTENT } from "@/features/home"
+import { HERO_CONTENT } from "@/features/home/constants"
 import { ThemeToggle } from "@/components/common/ThemeToggle"
 import { Sparkles, X, LayoutDashboard, LogOut, Loader2, Heart } from "lucide-react"
-import { useCurrentUser, useLogout } from "@/features/auth"
-import { useWishlistIds } from "@/features/wishlist"
+import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser"
+import { useLogout } from "@/features/auth/hooks/useLogout"
+import { useWishlistIds } from "@/features/wishlist/hooks/useWishlist"
 import { useConfirmDialog } from "@/hooks/useConfirmDialog"
 import { cn } from "@/lib/utils"
 

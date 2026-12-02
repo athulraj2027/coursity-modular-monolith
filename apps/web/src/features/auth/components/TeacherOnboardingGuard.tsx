@@ -1,7 +1,7 @@
 import React from "react"
 import { Navigate, Outlet, useLocation } from "react-router-dom"
 import { Loader2 } from "lucide-react"
-import { useProfile } from "@/features/profile"
+import { useProfile } from "@/features/profile/hooks/useProfile"
 import { useCurrentUser } from "../hooks"
 
 export interface TeacherOnboardingGuardProps {

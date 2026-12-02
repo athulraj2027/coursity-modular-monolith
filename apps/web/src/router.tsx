@@ -1,116 +1,341 @@
+import { Suspense, lazy, type ComponentType, type LazyExoticComponent } from "react"
 import { Routes, Route, Navigate } from "react-router-dom"
+import { LoadingScreen } from "@/components/common/LoadingScreen"
 import { MainLayout } from "@/components/layout/MainLayout"
-import { DashboardLayout } from "@/components/layout/DashboardLayout"
-import { TeacherOnboardingLayout } from "@/components/layout/TeacherOnboardingLayout"
-import { HomePage } from "@/features/home"
-import { TeachersPage } from "@/features/teachers"
-import {
-  StudentDashboardPage,
-  TeacherDashboardPage,
-  AdminDashboardPage,
-  AdminTeachersPage,
-  AdminStudentsPage,
-  AdminUserDetailPage,
-} from "@/features/dashboard"
-import {
-  StudentProfilePage,
-  TeacherProfilePage,
-  AdminProfilePage,
-  ChangePasswordPage,
-  TeacherOnboardingProfilePage,
-  TeacherApplicationReviewPage,
-  TeacherInterviewVettingPage,
-  TeacherOnboardingBankDetailsPage,
-} from "@/features/profile"
-import {
-  TeacherPlansPage,
-  TeacherPlansBrowsePage,
-  TeacherPlanCheckoutPage,
-  TeacherPlanSuccessPage,
-  TeacherPlanFailedPage,
-  AdminPlansPage,
-  AdminPlanDetailsPage,
-  AdminPlanFormPage,
-  AdminSubscriptionsPage,
-  AdminSubscriptionDetailPage,
-} from "@/features/plans"
-import { AdminOffersPage } from "@/features/offers"
-import { AdminCategoriesPage } from "@/features/categories"
-import {
-  TeacherCoursesPage,
-  TeacherCourseDetailPage,
-  TeacherCurriculumPage,
-  AdminCoursesPage,
-  AdminCourseDetailPage,
-  PublicCoursesPage,
-  PublicCourseDetailPage,
-} from "@/features/course"
-import { WishlistPage } from "@/features/wishlist"
-import {
-  UserBankDetailsPage,
-  AdminBanksPage,
-  AdminBankDetailPage,
-} from "@/features/bank-details"
-import {
-  UserWalletPage,
-  AdminWalletsPage,
-  AdminPayoutsPage,
-} from "@/features/wallet"
-import {
-  StudentCoursesPage,
-  CourseClassroomPage,
-  CertificateViewPage,
-  CourseCheckoutPage,
-  CourseCheckoutSuccessPage,
-  CourseCheckoutFailedPage,
-  AdminEnrollmentsPage,
-  TeacherEnrollmentsPage,
-  TeacherEnrollmentDetailPage,
-} from "@/features/enrollment"
-import {
-  AdminCouponsPage,
-  TeacherCouponsPage,
-  TeacherCouponDetailPage,
-} from "@/features/coupons"
-import {
-  TeacherLecturesPage,
-  TeacherLectureDetailPage,
-  AdminLecturesPage,
-  AdminLectureDetailPage,
-  StudentLecturesPage,
-  StudentLectureDetailPage,
-} from "@/features/lecture"
-import { AdminNotesPage } from "@/features/note"
-import { AdminHomeworkPage } from "@/features/homework"
-import { AdminAIConfigPage } from "@/features/ai-config"
+import { ProtectedRoute } from "@/features/auth/components/ProtectedRoute"
+import { RoleGuard } from "@/features/auth/components/RoleGuard"
+import { GuestGuard } from "@/features/auth/components/GuestGuard"
+import { PublicRouteGuard } from "@/features/auth/components/PublicRouteGuard"
+import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser"
 
-import {
-  InterviewLandingPage,
-  InterviewSetupPage,
-  InterviewRoomPage,
-  InterviewCompletedPage,
-  AdminInterviewsPage,
-  AdminInterviewDetailPage,
-} from "@/features/interview"
-import {
-  SigninPage,
-  SignupPage,
-  VerifyOtpPage,
-  ForgotPasswordPage,
-  ResetPasswordPage,
-  AuthCallbackPage,
-  ProtectedRoute,
-  RoleGuard,
-  GuestGuard,
-  PublicRouteGuard,
-  TeacherOnboardingGuard,
-  useCurrentUser,
-} from "@/features/auth"
-import { NotFoundPage, UnauthorizedPage } from "@/pages"
+function lazyPage<K extends string, P = object>(
+  factory: () => Promise<{ [Key in K]: ComponentType<P> }>,
+  exportName: K
+): LazyExoticComponent<ComponentType<P>> {
+  return lazy(() => factory().then((mod) => ({ default: mod[exportName] })))
+}
+
+// Layouts & role-specific guards loaded on demand
+const DashboardLayout = lazyPage(
+  () => import("@/components/layout/DashboardLayout"),
+  "DashboardLayout"
+)
+const TeacherOnboardingLayout = lazyPage(
+  () => import("@/components/layout/TeacherOnboardingLayout"),
+  "TeacherOnboardingLayout"
+)
+const TeacherOnboardingGuard = lazyPage(
+  () => import("@/features/auth/components/TeacherOnboardingGuard"),
+  "TeacherOnboardingGuard"
+)
+
+// Public & Auth Pages
+const HomePage = lazyPage(() => import("@/features/home/pages/Home"), "HomePage")
+const TeachersPage = lazyPage(() => import("@/features/teachers/pages/Teachers"), "TeachersPage")
+const PublicCoursesPage = lazyPage(
+  () => import("@/features/course/pages/PublicCoursesPage"),
+  "PublicCoursesPage"
+)
+const PublicCourseDetailPage = lazyPage(
+  () => import("@/features/course/pages/PublicCourseDetailPage"),
+  "PublicCourseDetailPage"
+)
+const WishlistPage = lazyPage(
+  () => import("@/features/wishlist/pages/WishlistPage"),
+  "WishlistPage"
+)
+const CertificateViewPage = lazyPage(
+  () => import("@/features/enrollment/pages/CertificateViewPage"),
+  "CertificateViewPage"
+)
+const SigninPage = lazyPage(() => import("@/features/auth/pages/Signin"), "SigninPage")
+const SignupPage = lazyPage(() => import("@/features/auth/pages/Signup"), "SignupPage")
+const VerifyOtpPage = lazyPage(() => import("@/features/auth/pages/VerifyOtp"), "VerifyOtpPage")
+const ForgotPasswordPage = lazyPage(
+  () => import("@/features/auth/pages/ForgotPassword"),
+  "ForgotPasswordPage"
+)
+const ResetPasswordPage = lazyPage(
+  () => import("@/features/auth/pages/ResetPassword"),
+  "ResetPasswordPage"
+)
+const AuthCallbackPage = lazyPage(
+  () => import("@/features/auth/pages/AuthCallback"),
+  "AuthCallbackPage"
+)
+
+// Checkout Pages
+const CourseCheckoutPage = lazyPage(
+  () => import("@/features/enrollment/pages/CourseCheckoutPage"),
+  "CourseCheckoutPage"
+)
+const CourseCheckoutSuccessPage = lazyPage(
+  () => import("@/features/enrollment/pages/CourseCheckoutSuccessPage"),
+  "CourseCheckoutSuccessPage"
+)
+const CourseCheckoutFailedPage = lazyPage(
+  () => import("@/features/enrollment/pages/CourseCheckoutFailedPage"),
+  "CourseCheckoutFailedPage"
+)
+
+// Student Portal Pages
+const StudentDashboardPage = lazyPage(
+  () => import("@/features/dashboard/pages/StudentDashboard"),
+  "StudentDashboardPage"
+)
+const StudentCoursesPage = lazyPage(
+  () => import("@/features/enrollment/pages/StudentCoursesPage"),
+  "StudentCoursesPage"
+)
+const CourseClassroomPage = lazyPage(
+  () => import("@/features/enrollment/pages/CourseClassroomPage"),
+  "CourseClassroomPage"
+)
+const StudentLecturesPage = lazyPage(
+  () => import("@/features/lecture/pages/StudentLecturesPage"),
+  "StudentLecturesPage"
+)
+const StudentLectureDetailPage = lazyPage(
+  () => import("@/features/lecture/pages/StudentLectureDetailPage"),
+  "StudentLectureDetailPage"
+)
+const StudentProfilePage = lazyPage(
+  () => import("@/features/profile/pages/StudentProfile"),
+  "StudentProfilePage"
+)
+
+// Shared User Finance & Account Pages
+const UserWalletPage = lazyPage(
+  () => import("@/features/wallet/pages/UserWalletPage"),
+  "UserWalletPage"
+)
+const UserBankDetailsPage = lazyPage(
+  () => import("@/features/bank-details/pages/UserBankDetailsPage"),
+  "UserBankDetailsPage"
+)
+const ChangePasswordPage = lazyPage(
+  () => import("@/features/profile/pages/ChangePasswordPage"),
+  "ChangePasswordPage"
+)
+
+// Teacher Onboarding & Studio Pages
+const TeacherOnboardingProfilePage = lazyPage(
+  () => import("@/features/profile/pages/TeacherOnboardingProfilePage"),
+  "TeacherOnboardingProfilePage"
+)
+const TeacherApplicationReviewPage = lazyPage(
+  () => import("@/features/profile/pages/TeacherApplicationReviewPage"),
+  "TeacherApplicationReviewPage"
+)
+const TeacherInterviewVettingPage = lazyPage(
+  () => import("@/features/profile/pages/TeacherInterviewVettingPage"),
+  "TeacherInterviewVettingPage"
+)
+const TeacherOnboardingBankDetailsPage = lazyPage(
+  () => import("@/features/profile/pages/TeacherOnboardingBankDetailsPage"),
+  "TeacherOnboardingBankDetailsPage"
+)
+const TeacherDashboardPage = lazyPage(
+  () => import("@/features/dashboard/pages/TeacherDashboard"),
+  "TeacherDashboardPage"
+)
+const TeacherProfilePage = lazyPage(
+  () => import("@/features/profile/pages/TeacherProfile"),
+  "TeacherProfilePage"
+)
+const TeacherCoursesPage = lazyPage(
+  () => import("@/features/course/pages/TeacherCoursesPage"),
+  "TeacherCoursesPage"
+)
+const TeacherCourseDetailPage = lazyPage(
+  () => import("@/features/course/pages/TeacherCourseDetailPage"),
+  "TeacherCourseDetailPage"
+)
+const TeacherCurriculumPage = lazyPage(
+  () => import("@/features/course/pages/TeacherCurriculumPage"),
+  "TeacherCurriculumPage"
+)
+const TeacherLecturesPage = lazyPage(
+  () => import("@/features/lecture/pages/TeacherLecturesPage"),
+  "TeacherLecturesPage"
+)
+const TeacherLectureDetailPage = lazyPage(
+  () => import("@/features/lecture/pages/TeacherLectureDetailPage"),
+  "TeacherLectureDetailPage"
+)
+const TeacherEnrollmentsPage = lazyPage(
+  () => import("@/features/enrollment/pages/TeacherEnrollmentsPage"),
+  "TeacherEnrollmentsPage"
+)
+const TeacherEnrollmentDetailPage = lazyPage(
+  () => import("@/features/enrollment/pages/TeacherEnrollmentDetailPage"),
+  "TeacherEnrollmentDetailPage"
+)
+const TeacherCouponsPage = lazyPage(
+  () => import("@/features/coupons/pages/TeacherCouponsPage"),
+  "TeacherCouponsPage"
+)
+const TeacherCouponDetailPage = lazyPage(
+  () => import("@/features/coupons/pages/TeacherCouponDetailPage"),
+  "TeacherCouponDetailPage"
+)
+const TeacherPlansPage = lazyPage(
+  () => import("@/features/plans/pages/TeacherPlansPage"),
+  "TeacherPlansPage"
+)
+const TeacherPlansBrowsePage = lazyPage(
+  () => import("@/features/plans/pages/TeacherPlansBrowsePage"),
+  "TeacherPlansBrowsePage"
+)
+const TeacherPlanCheckoutPage = lazyPage(
+  () => import("@/features/plans/pages/TeacherPlanCheckoutPage"),
+  "TeacherPlanCheckoutPage"
+)
+const TeacherPlanSuccessPage = lazyPage(
+  () => import("@/features/plans/pages/TeacherPlanSuccessPage"),
+  "TeacherPlanSuccessPage"
+)
+const TeacherPlanFailedPage = lazyPage(
+  () => import("@/features/plans/pages/TeacherPlanFailedPage"),
+  "TeacherPlanFailedPage"
+)
+
+// Admin Console Pages
+const AdminDashboardPage = lazyPage(
+  () => import("@/features/dashboard/pages/AdminDashboard"),
+  "AdminDashboardPage"
+)
+const AdminTeachersPage = lazyPage(
+  () => import("@/features/dashboard/pages/AdminTeachers"),
+  "AdminTeachersPage"
+)
+const AdminStudentsPage = lazyPage(
+  () => import("@/features/dashboard/pages/AdminStudents"),
+  "AdminStudentsPage"
+)
+const AdminUserDetailPage = lazyPage(
+  () => import("@/features/dashboard/pages/AdminUserDetailPage"),
+  "AdminUserDetailPage"
+)
+const AdminProfilePage = lazyPage(
+  () => import("@/features/profile/pages/AdminProfilePage"),
+  "AdminProfilePage"
+)
+const AdminWalletsPage = lazyPage(
+  () => import("@/features/wallet/pages/AdminWalletsPage"),
+  "AdminWalletsPage"
+)
+const AdminPayoutsPage = lazyPage(
+  () => import("@/features/wallet/pages/AdminPayoutsPage"),
+  "AdminPayoutsPage"
+)
+const AdminBanksPage = lazyPage(
+  () => import("@/features/bank-details/pages/AdminBanksPage"),
+  "AdminBanksPage"
+)
+const AdminBankDetailPage = lazyPage(
+  () => import("@/features/bank-details/pages/AdminBankDetailPage"),
+  "AdminBankDetailPage"
+)
+const AdminCoursesPage = lazyPage(
+  () => import("@/features/course/pages/AdminCoursesPage"),
+  "AdminCoursesPage"
+)
+const AdminCourseDetailPage = lazyPage(
+  () => import("@/features/course/pages/AdminCourseDetailPage"),
+  "AdminCourseDetailPage"
+)
+const AdminLecturesPage = lazyPage(
+  () => import("@/features/lecture/pages/AdminLecturesPage"),
+  "AdminLecturesPage"
+)
+const AdminLectureDetailPage = lazyPage(
+  () => import("@/features/lecture/pages/AdminLectureDetailPage"),
+  "AdminLectureDetailPage"
+)
+const AdminNotesPage = lazyPage(
+  () => import("@/features/note/pages/AdminNotesPage"),
+  "AdminNotesPage"
+)
+const AdminHomeworkPage = lazyPage(
+  () => import("@/features/homework/pages/AdminHomeworkPage"),
+  "AdminHomeworkPage"
+)
+const AdminEnrollmentsPage = lazyPage(
+  () => import("@/features/enrollment/pages/AdminEnrollmentsPage"),
+  "AdminEnrollmentsPage"
+)
+const AdminPlansPage = lazyPage(
+  () => import("@/features/plans/pages/AdminPlansPage"),
+  "AdminPlansPage"
+)
+const AdminPlanDetailsPage = lazyPage(
+  () => import("@/features/plans/pages/AdminPlanDetailsPage"),
+  "AdminPlanDetailsPage"
+)
+const AdminPlanFormPage = lazyPage(
+  () => import("@/features/plans/pages/AdminPlanFormPage"),
+  "AdminPlanFormPage"
+)
+const AdminSubscriptionsPage = lazyPage(
+  () => import("@/features/plans/pages/AdminSubscriptionsPage"),
+  "AdminSubscriptionsPage"
+)
+const AdminSubscriptionDetailPage = lazyPage(
+  () => import("@/features/plans/pages/AdminSubscriptionDetailPage"),
+  "AdminSubscriptionDetailPage"
+)
+const AdminCouponsPage = lazyPage(
+  () => import("@/features/coupons/pages/AdminCouponsPage"),
+  "AdminCouponsPage"
+)
+const AdminOffersPage = lazyPage(
+  () => import("@/features/offers/pages/AdminOffersPage"),
+  "AdminOffersPage"
+)
+const AdminCategoriesPage = lazyPage(
+  () => import("@/features/categories/pages/AdminCategoriesPage"),
+  "AdminCategoriesPage"
+)
+const AdminAIConfigPage = lazyPage(
+  () => import("@/features/ai-config/pages/AdminAIConfigPage"),
+  "AdminAIConfigPage"
+)
+const AdminInterviewsPage = lazyPage(
+  () => import("@/features/interview/pages/AdminInterviewsPage"),
+  "AdminInterviewsPage"
+)
+const AdminInterviewDetailPage = lazyPage(
+  () => import("@/features/interview/pages/AdminInterviewDetailPage"),
+  "AdminInterviewDetailPage"
+)
+
+// Real-Time AI Interview Studio Pages
+const InterviewLandingPage = lazyPage(
+  () => import("@/features/interview/pages/InterviewLandingPage"),
+  "InterviewLandingPage"
+)
+const InterviewSetupPage = lazyPage(
+  () => import("@/features/interview/pages/InterviewSetupPage"),
+  "InterviewSetupPage"
+)
+const InterviewRoomPage = lazyPage(
+  () => import("@/features/interview/pages/InterviewRoomPage"),
+  "InterviewRoomPage"
+)
+const InterviewCompletedPage = lazyPage(
+  () => import("@/features/interview/pages/InterviewCompletedPage"),
+  "InterviewCompletedPage"
+)
+
+// System Pages
+const NotFoundPage = lazyPage(() => import("@/pages/NotFound"), "NotFoundPage")
+const UnauthorizedPage = lazyPage(() => import("@/pages/Unauthorized"), "UnauthorizedPage")
 
 export function AppRoutes() {
   return (
-    <Routes>
+    <Suspense fallback={<LoadingScreen />}>
+      <Routes>
       {/* 1. Public Pages (Accessible to Guests & Students, strictly guarded from Teachers & Admins) */}
       <Route element={<PublicRouteGuard />}>
         <Route element={<MainLayout />}>
@@ -425,6 +650,7 @@ export function AppRoutes() {
       {/* 7. Fallback 404 Route */}
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
+    </Suspense>
   )
 }
 

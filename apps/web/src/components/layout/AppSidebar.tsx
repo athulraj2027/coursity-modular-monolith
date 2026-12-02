@@ -1,6 +1,7 @@
 import { Link, useLocation, useNavigate } from "react-router-dom"
-import { useLogout, useCurrentUser } from "@/features/auth"
-import { useProfile } from "@/features/profile"
+import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser"
+import { useLogout } from "@/features/auth/hooks/useLogout"
+import { useProfile } from "@/features/profile/hooks/useProfile"
 import { useConfirmDialog } from "@/hooks/useConfirmDialog"
 import {
   Sidebar,
@@ -20,8 +21,8 @@ import {
   TEACHER_SIDEBAR_GROUPS,
   ADMIN_SIDEBAR_GROUPS,
   type SidebarNavGroup,
-} from "@/features/dashboard"
-import { HERO_CONTENT } from "@/features/home"
+} from "@/features/dashboard/constants"
+import { HERO_CONTENT } from "@/features/home/constants"
 import { ThemeToggle } from "@/components/common/ThemeToggle"
 import { LogOut, User, Shield } from "lucide-react"
 import { cn } from "@/lib/utils"

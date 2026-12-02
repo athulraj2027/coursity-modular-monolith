@@ -1,4 +1,4 @@
-import React from "react"
+import React, { Suspense } from "react"
 import { Outlet, Link, useNavigate, useLocation } from "react-router-dom"
 import {
   FileText,
@@ -13,10 +13,13 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { ErrorBoundary } from "@/components/common/ErrorBoundary"
+import { LoadingScreen } from "@/components/common/LoadingScreen"
 import { ThemeToggle } from "@/components/common/ThemeToggle"
 import { useConfirmDialog } from "@/hooks/useConfirmDialog"
-import { useLogout, useCurrentUser } from "@/features/auth"
-import { useProfile } from "@/features/profile"
+import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser"
+import { useLogout } from "@/features/auth/hooks/useLogout"
+import { useProfile } from "@/features/profile/hooks/useProfile"
 
 export const TeacherOnboardingLayout: React.FC = () => {
   const navigate = useNavigate()
@@ -239,7 +242,11 @@ export const TeacherOnboardingLayout: React.FC = () => {
 
       {/* Main Content Area */}
       <main className="flex-1 flex flex-col w-full max-w-6xl mx-auto p-4 sm:p-8">
-        <Outlet />
+        <ErrorBoundary resetKey={location.pathname}>
+          <Suspense fallback={<LoadingScreen fullScreen={false} />}>
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
       </main>
 
       {/* Logout Confirmation Dialog */}
