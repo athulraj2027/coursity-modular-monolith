@@ -23,14 +23,14 @@ export function useUsers(params: GetUsersParams = {}) {
         sortOrder: params.sortOrder || "desc",
       },
     ],
-    queryFn: () => userApi.getUsers(params),
+    queryFn: ({ signal }) => userApi.getUsers(params, signal),
   })
 }
 
 export function useAdminAnalytics() {
   return useQuery({
     queryKey: ADMIN_ANALYTICS_QUERY_KEY,
-    queryFn: () => userApi.getAdminAnalytics(),
+    queryFn: ({ signal }) => userApi.getAdminAnalytics(signal),
     staleTime: 1000 * 60 * 2, // 2 minutes
   })
 }
@@ -38,7 +38,7 @@ export function useAdminAnalytics() {
 export function useUser(id: string) {
   return useQuery({
     queryKey: [...USER_QUERY_KEY, "detail", id],
-    queryFn: () => userApi.getUserById(id),
+    queryFn: ({ signal }) => userApi.getUserById(id, signal),
     enabled: !!id,
   })
 }

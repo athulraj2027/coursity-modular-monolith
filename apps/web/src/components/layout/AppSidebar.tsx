@@ -57,7 +57,9 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   const navigate = useNavigate()
   const logout = useLogout()
   const { data: currentUser } = useCurrentUser()
-  const { data: profileData } = useProfile()
+  const { data: profileData } = useProfile({
+    enabled: Boolean(currentUser) && !currentUser?.authProvider,
+  })
   const { state } = useSidebar()
   const isCollapsed = state === "collapsed"
   const { confirm, ConfirmDialog } = useConfirmDialog()

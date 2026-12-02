@@ -9,11 +9,12 @@ import { toast } from "@/lib/toast"
 
 export const PROFILE_QUERY_KEY = ["user-profile"] as const
 
-export function useProfile() {
+export function useProfile(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: PROFILE_QUERY_KEY,
     queryFn: () => profileApi.getProfile(),
     staleTime: 0,
+    enabled: options?.enabled ?? true,
   })
 }
 

@@ -10,7 +10,10 @@ import type {
 } from "../types/user-management.types"
 
 export const userApi = {
-  getUsers: async (params: GetUsersParams = {}): Promise<PaginatedUsersResponse> => {
+  getUsers: async (
+    params: GetUsersParams = {},
+    signal?: AbortSignal
+  ): Promise<PaginatedUsersResponse> => {
     const searchParams = new URLSearchParams()
 
     if (params.page !== undefined) searchParams.append("page", String(params.page))
@@ -29,19 +32,22 @@ export const userApi = {
 
     return apiClient<PaginatedUsersResponse>(endpoint, {
       method: "GET",
+      signal,
     })
   },
 
-  getUserById: async (id: string): Promise<BackendUser> => {
+  getUserById: async (id: string, signal?: AbortSignal): Promise<BackendUser> => {
     const response = await apiClient<SingleUserResponse>(USER_API_ROUTES.BY_ID(id), {
       method: "GET",
+      signal,
     })
     return response.data.user
   },
 
-  getAdminAnalytics: async (): Promise<AdminAnalyticsData> => {
+  getAdminAnalytics: async (signal?: AbortSignal): Promise<AdminAnalyticsData> => {
     const response = await apiClient<AdminAnalyticsResponse>(USER_API_ROUTES.ANALYTICS, {
       method: "GET",
+      signal,
     })
     return response.data
   },

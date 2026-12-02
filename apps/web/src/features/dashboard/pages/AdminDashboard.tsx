@@ -33,8 +33,6 @@ import {
 import { useUsers, useApproveTeacher, useBlockUser, useAdminAnalytics } from "../hooks/useUsers"
 import { useAdminCourseMetrics, useAdminCourses } from "@/features/course/hooks/useCourses"
 import { useAdminWallets, useAdminPayouts } from "@/features/wallet/hooks/useWallet"
-import { useAdminSubscriptions } from "@/features/plans/hooks/useAdminSubscriptions"
-import { usePublicCategoryTree } from "@/features/categories/hooks/useCategories"
 import type { BackendUser, ApprovalStatus } from "../types/user-management.types"
 import type { Course } from "@/features/course/types/course.types"
 import { toast } from "@/lib/toast"
@@ -90,59 +88,38 @@ export const AdminDashboardPage: React.FC = () => {
     sortOrder: "desc",
   })
 
-  // 2. All Learners & Teachers Counts
-  const { data: studentsResponse, isLoading: isStudentsLoading } = useUsers({
-    role: "STUDENT",
-    limit: 1,
-  })
-
-  const { data: teachersResponse, isLoading: isTeachersLoading } = useUsers({
-    role: "TEACHER",
-    limit: 1,
-  })
-
-  const { data: verifiedTeachersResponse } = useUsers({
-    role: "TEACHER",
-    approvalStatus: "VERIFIED",
-    limit: 1,
-  })
-
-  // 3. Course Metrics & Recent Courses & Categories
+  // 2. Course Metrics & Recent Courses
   const { data: courseMetrics, isLoading: isCourseMetricsLoading } = useAdminCourseMetrics()
   const { data: recentCoursesResponse, isLoading: isRecentCoursesLoading } = useAdminCourses({
     limit: 4,
     sortBy: "createdAt",
     sortOrder: "desc",
   })
-  const { data: categoryTreeResponse } = usePublicCategoryTree()
 
-  // 4. Financial & Payout Metrics
+  // 3. Financial & Payout Metrics
   const { data: walletsResponse, isLoading: isWalletsLoading } = useAdminWallets({ limit: 1 })
   const { data: pendingPayoutsResponse, isLoading: isPayoutsLoading } = useAdminPayouts({
     status: "PENDING",
     limit: 4,
   })
-  const { data: subscriptionsResponse } = useAdminSubscriptions({ limit: 1 })
 
-  // 5. Real Admin Database Analytics (Revenue, User Growth, Category Share, Verification Funnel)
-  const { data: analyticsResponse, isLoading: isAnalyticsLoading } = useAdminAnalytics()
-  const analyticsData = analyticsResponse?.data
+  // 4. Real Admin Database Analytics (User Counts, Revenue, User Growth, Category Share, Verification Funnel)
+  const { data: analyticsData, isLoading: isAnalyticsLoading } = useAdminAnalytics()
 
   // Mutations
   const approveTeacherMutation = useApproveTeacher()
   const blockUserMutation = useBlockUser()
 
   // Calculated Stats
-  const totalStudents = studentsResponse?.data?.total ?? analyticsData?.userGrowth?.summary?.totalStudents ?? 0
-  const totalTeachers = teachersResponse?.data?.total ?? analyticsData?.userGrowth?.summary?.totalTeachers ?? 0
+  const totalStudents = analyticsData?.userGrowth?.summary?.totalStudents ?? 0
+  const totalTeachers = analyticsData?.userGrowth?.summary?.totalTeachers ?? 0
   const totalUsers = totalStudents + totalTeachers
-  const verifiedTeachersCount = verifiedTeachersResponse?.data?.total ?? analyticsData?.userGrowth?.summary?.verifiedTeachers ?? 0
+  const verifiedTeachersCount = analyticsData?.userGrowth?.summary?.verifiedTeachers ?? 0
   const pendingApplicants = pendingTeachersResponse?.data?.users ?? []
   const totalPendingApplicantsCount = pendingTeachersResponse?.data?.total ?? 0
 
   const totalPlatformBalance =
     walletsResponse?.stats?.totalPlatformBalance ??
-    subscriptionsResponse?.metrics?.totalRevenue ??
     analyticsData?.revenue?.summary?.totalGmv ??
     0
   const totalLifetimeEarned = walletsResponse?.stats?.totalLifetimeEarned ?? 0
@@ -151,7 +128,6 @@ export const AdminDashboardPage: React.FC = () => {
 
   const recentCourses: Course[] = recentCoursesResponse?.items ?? []
   const recentPayouts = pendingPayoutsResponse?.items ?? []
-  const rawCategories = Array.isArray(categoryTreeResponse) ? categoryTreeResponse : []
 
   // Refresh all dashboard queries
   const handleRefreshAll = async () => {
@@ -161,9 +137,7 @@ export const AdminDashboardPage: React.FC = () => {
         queryClient.invalidateQueries({ queryKey: ["admin-users"] }),
         queryClient.invalidateQueries({ queryKey: ["admin-analytics"] }),
         queryClient.invalidateQueries({ queryKey: ["courses"] }),
-        queryClient.invalidateQueries({ queryKey: ["categories"] }),
         queryClient.invalidateQueries({ queryKey: ["wallets"] }),
-        queryClient.invalidateQueries({ queryKey: ["admin-subscriptions"] }),
       ])
       toast.success("Dashboard metrics synchronized")
     } catch {
@@ -324,7 +298,7 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
           <div>
             <div className="text-2xl font-bold tracking-tight text-neutral-900 dark:text-white">
-              {isStudentsLoading || isTeachersLoading ? (
+              {isAnalyticsLoading ? (
                 <div className="h-7 w-20 bg-neutral-200 dark:bg-neutral-800 rounded-md animate-pulse" />
               ) : (
                 totalUsers.toLocaleString()
