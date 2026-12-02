@@ -8,8 +8,10 @@ import {
     LockAcquisitionResult,
 } from "../../domain/entities/idempotency.entity";
 import {
+    AcquireLockParams,
     IIdempotencyService,
     IdempotencyServiceBase,
+    SaveCompletedResponseParams,
 } from "../../domain/contracts/idempotency-service.interface";
 
 export class IdempotencyService extends IdempotencyServiceBase implements IIdempotencyService {
@@ -98,15 +100,7 @@ export class IdempotencyService extends IdempotencyServiceBase implements IIdemp
     /**
      * Atomically acquires an idempotency lock across Redis and DB.
      */
-    async acquireLock(params: {
-        key: string;
-        method: string;
-        path: string;
-        requestHash: string;
-        userId?: string | null;
-        ttlSeconds?: number;
-        lockTimeoutSeconds?: number;
-    }): Promise<LockAcquisitionResult> {
+    async acquireLock(params: AcquireLockParams): Promise<LockAcquisitionResult> {
         const {
             key,
             method,
@@ -220,12 +214,7 @@ export class IdempotencyService extends IdempotencyServiceBase implements IIdemp
     /**
      * Stores the final successful response payload & status code to both DB and Redis.
      */
-    async saveCompletedResponse(params: {
-        key: string;
-        statusCode: number;
-        responseBody: any;
-        ttlSeconds?: number;
-    }): Promise<void> {
+    async saveCompletedResponse(params: SaveCompletedResponseParams): Promise<void> {
         const { key, statusCode, responseBody, ttlSeconds = 86400 } = params;
         const redisKey = `${this.redisPrefix}${key}`;
         const expiresAt = new Date(Date.now() + ttlSeconds * 1000);
@@ -312,15 +301,7 @@ export class InMemoryIdempotencyService extends IdempotencyServiceBase implement
         return { ...record };
     }
 
-    override async acquireLock(params: {
-        key: string;
-        method: string;
-        path: string;
-        requestHash: string;
-        userId?: string | null;
-        ttlSeconds?: number;
-        lockTimeoutSeconds?: number;
-    }): Promise<LockAcquisitionResult> {
+    override async acquireLock(params: AcquireLockParams): Promise<LockAcquisitionResult> {
         const { key, method, path, requestHash, userId, ttlSeconds = 86400 } = params;
         const existing = await this.getRecord(key);
         if (existing) {
@@ -346,12 +327,7 @@ export class InMemoryIdempotencyService extends IdempotencyServiceBase implement
         return { acquired: true };
     }
 
-    override async saveCompletedResponse(params: {
-        key: string;
-        statusCode: number;
-        responseBody: any;
-        ttlSeconds?: number;
-    }): Promise<void> {
+    override async saveCompletedResponse(params: SaveCompletedResponseParams): Promise<void> {
         const { key, statusCode, responseBody, ttlSeconds = 86400 } = params;
         const existing = this.records.get(key);
         const expiresAt = new Date(Date.now() + ttlSeconds * 1000);

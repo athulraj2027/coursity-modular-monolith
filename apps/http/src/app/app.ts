@@ -10,34 +10,62 @@ import fs from "fs";
 import router, { healthRouter } from "./routes";
 import { internalInterviewRouter } from "@/modules/interview";
 import { internalAIConfigRouter } from "@/modules/ai-config";
-import { corsOptions } from "./config/cors";
+import { corsOptions as defaultCorsOptions } from "./config/cors";
 import errorMiddleware from "./middlewares/err.middleware";
 import notFoundMiddleware from "./middlewares/not-found.middleware";
 import { globalRateLimiter } from "./middlewares/rate-limit.middleware";
 
-const app = express();
-
-// Local uploads directory for development
-const uploadsDir = path.join(process.cwd(), "uploads");
-if (!fs.existsSync(uploadsDir)) {
-    try {
-        fs.mkdirSync(uploadsDir, { recursive: true });
-    } catch { }
+export interface AppFactoryOptions {
+    uploadsDir?: string;
+    enableRateLimiting?: boolean;
+    enableCors?: boolean;
+    corsConfig?: cors.CorsOptions;
+    apiRouter?: express.Router;
+    healthRoute?: express.Router;
+    internalInterviewRoute?: express.Router;
+    internalAIConfigRoute?: express.Router;
 }
 
-app.use(cors(corsOptions));
-app.use("/uploads", express.static(uploadsDir));
-app.use(express.json({ limit: "10mb" }));
-app.use(express.urlencoded({ extended: true, limit: "10mb" }));
-app.use(cookieParser());
+export function ensureUploadsDirectory(targetDir: string): void {
+    if (!fs.existsSync(targetDir)) {
+        try {
+            fs.mkdirSync(targetDir, { recursive: true });
+        } catch { }
+    }
+}
 
-app.use("/health", healthRouter);
+export function createApp(options: AppFactoryOptions = {}): express.Express {
+    const app = express();
 
-// Internal Microservice Routes
-app.use("/internal/interviews", internalInterviewRouter);
-app.use("/internal/ai-config", internalAIConfigRouter);
-app.use("/api", globalRateLimiter, router);
-app.use(notFoundMiddleware);
-app.use(errorMiddleware);
+    const uploadsDirectory = options.uploadsDir ?? path.join(process.cwd(), "uploads");
+    ensureUploadsDirectory(uploadsDirectory);
 
+    if (options.enableCors !== false) {
+        app.use(cors(options.corsConfig ?? defaultCorsOptions));
+    }
+
+    app.use("/uploads", express.static(uploadsDirectory));
+    app.use(express.json({ limit: "10mb" }));
+    app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+    app.use(cookieParser());
+
+    app.use("/health", options.healthRoute ?? healthRouter);
+
+    // Internal Microservice Routes
+    app.use("/internal/interviews", options.internalInterviewRoute ?? internalInterviewRouter);
+    app.use("/internal/ai-config", options.internalAIConfigRoute ?? internalAIConfigRouter);
+
+    if (options.enableRateLimiting !== false) {
+        app.use("/api", globalRateLimiter, options.apiRouter ?? router);
+    } else {
+        app.use("/api", options.apiRouter ?? router);
+    }
+
+    app.use(notFoundMiddleware);
+    app.use(errorMiddleware);
+
+    return app;
+}
+
+export const app = createApp();
 export default app;

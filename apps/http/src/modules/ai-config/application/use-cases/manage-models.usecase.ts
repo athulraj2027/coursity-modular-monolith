@@ -4,7 +4,11 @@ import {
   IAIAuditLogRepository,
 } from "../../domain/repositories/ai-config.repository.interfaces";
 import { CreateAIModelDto, UpdateAIModelDto } from "../dtos/ai-config.dtos";
-import { BadRequestError, NotFoundError } from "@/app/errors";
+import {
+  AIModelNotFoundError,
+  AIProviderNotFoundError,
+  DuplicateAIModelError,
+} from "../../domain/errors/ai-config.errors";
 
 export class ManageModelsUseCase {
   constructor(
@@ -20,7 +24,7 @@ export class ManageModelsUseCase {
   async getModelById(id: string) {
     const model = await this.modelRepo.findById(id);
     if (!model) {
-      throw new NotFoundError(`AI Model "${id}" not found.`);
+      throw new AIModelNotFoundError(id);
     }
     return model;
   }
@@ -28,20 +32,19 @@ export class ManageModelsUseCase {
   async createModel(dto: CreateAIModelDto, adminUserId: string) {
     const provider = await this.providerRepo.findById(dto.providerId);
     if (!provider) {
-      throw new NotFoundError(`AI Provider "${dto.providerId}" not found.`);
+      throw new AIProviderNotFoundError(dto.providerId);
     }
 
-    const existing = await this.modelRepo.findByProviderAndModelId(dto.providerId, dto.modelId.trim());
+    const trimmedModelId = dto.modelId.trim();
+    const existing = await this.modelRepo.findByProviderAndModelId(dto.providerId, trimmedModelId);
     if (existing) {
-      throw new BadRequestError(
-        `Model "${dto.modelId}" is already registered for provider "${provider.name}".`
-      );
+      throw new DuplicateAIModelError(trimmedModelId, provider.name);
     }
 
     const model = await this.modelRepo.create({
       providerId: dto.providerId,
       name: dto.name.trim(),
-      modelId: dto.modelId.trim(),
+      modelId: trimmedModelId,
       type: dto.type || provider.type,
       status: dto.status || "ACTIVE",
       metadata: dto.metadata || null,
@@ -61,7 +64,7 @@ export class ManageModelsUseCase {
   async updateModel(id: string, dto: UpdateAIModelDto, adminUserId: string) {
     const existing = await this.modelRepo.findById(id);
     if (!existing) {
-      throw new NotFoundError(`AI Model "${id}" not found.`);
+      throw new AIModelNotFoundError(id);
     }
 
     const updated = await this.modelRepo.update(id, dto);

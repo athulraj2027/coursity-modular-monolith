@@ -24,7 +24,7 @@ import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { ImageUploadInput, CountrySelect, PhoneInputWithCountry } from "@/components/common"
 import { useConfirmDialog } from "@/hooks/useConfirmDialog"
-import { useUploadFile } from "@/features/dashboard/hooks/useUpload"
+import { useUploadFile } from "@/lib/upload"
 import { toast } from "@/lib/toast"
 import { useProfile, useUpdateStudentProfile } from "../hooks/useProfile"
 

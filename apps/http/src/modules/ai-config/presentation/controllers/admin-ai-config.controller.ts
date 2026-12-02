@@ -15,6 +15,10 @@ export class AdminAIConfigController {
     private readonly manageConfigVersion: ManageConfigVersionUseCase
   ) {}
 
+  private getAdminUserId(req: Request): string {
+    return (req as any).user?.userId || (req as any).user?.id || "admin";
+  }
+
   // 1. Providers
   getProviders = async (_req: Request, res: Response, next: NextFunction) => {
     try {
@@ -36,7 +40,7 @@ export class AdminAIConfigController {
 
   createProvider = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const adminId = (req as any).user?.id || "admin";
+      const adminId = this.getAdminUserId(req);
       const created = await this.manageProviders.createProvider(req.body, adminId);
       return ApiResponse.created(res, created);
     } catch (error) {
@@ -46,8 +50,12 @@ export class AdminAIConfigController {
 
   updateProvider = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const adminId = (req as any).user?.id || "admin";
-      const updated = await this.manageProviders.updateProvider(req.params.id as string, req.body, adminId);
+      const adminId = this.getAdminUserId(req);
+      const updated = await this.manageProviders.updateProvider(
+        req.params.id as string,
+        req.body,
+        adminId
+      );
       return ApiResponse.success(res, updated);
     } catch (error) {
       next(error);
@@ -67,7 +75,7 @@ export class AdminAIConfigController {
 
   createModel = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const adminId = (req as any).user?.id || "admin";
+      const adminId = this.getAdminUserId(req);
       const created = await this.manageModels.createModel(req.body, adminId);
       return ApiResponse.created(res, created);
     } catch (error) {
@@ -77,8 +85,12 @@ export class AdminAIConfigController {
 
   updateModel = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const adminId = (req as any).user?.id || "admin";
-      const updated = await this.manageModels.updateModel(req.params.id as string, req.body, adminId);
+      const adminId = this.getAdminUserId(req);
+      const updated = await this.manageModels.updateModel(
+        req.params.id as string,
+        req.body,
+        adminId
+      );
       return ApiResponse.success(res, updated);
     } catch (error) {
       next(error);
@@ -98,7 +110,7 @@ export class AdminAIConfigController {
 
   createCredential = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const adminId = (req as any).user?.id || "admin";
+      const adminId = this.getAdminUserId(req);
       const created = await this.manageCredentials.createCredential(req.body, adminId);
       return ApiResponse.created(res, created);
     } catch (error) {
@@ -108,8 +120,12 @@ export class AdminAIConfigController {
 
   rotateCredential = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const adminId = (req as any).user?.id || "admin";
-      const rotated = await this.manageCredentials.rotateCredential(req.params.id as string, req.body, adminId);
+      const adminId = this.getAdminUserId(req);
+      const rotated = await this.manageCredentials.rotateCredential(
+        req.params.id as string,
+        req.body,
+        adminId
+      );
       return ApiResponse.success(res, rotated);
     } catch (error) {
       next(error);
@@ -118,8 +134,11 @@ export class AdminAIConfigController {
 
   revokeCredential = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const adminId = (req as any).user?.id || "admin";
-      const result = await this.manageCredentials.revokeCredential(req.params.id as string, adminId);
+      const adminId = this.getAdminUserId(req);
+      const result = await this.manageCredentials.revokeCredential(
+        req.params.id as string,
+        adminId
+      );
       return ApiResponse.success(res, result);
     } catch (error) {
       next(error);
@@ -128,7 +147,9 @@ export class AdminAIConfigController {
 
   testCredential = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const result = await this.testCredentialUseCase.testCredentialById(req.params.id as string);
+      const result = await this.testCredentialUseCase.testCredentialById(
+        req.params.id as string
+      );
       return ApiResponse.success(res, result);
     } catch (error) {
       next(error);
@@ -147,7 +168,7 @@ export class AdminAIConfigController {
 
   saveDraft = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const adminId = (req as any).user?.id || "admin";
+      const adminId = this.getAdminUserId(req);
       const saved = await this.manageConfigVersion.saveDraft(req.body, adminId);
       return ApiResponse.success(res, saved);
     } catch (error) {
@@ -157,7 +178,7 @@ export class AdminAIConfigController {
 
   publishConfig = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const adminId = (req as any).user?.id || "admin";
+      const adminId = this.getAdminUserId(req);
       const { versionId } = req.body;
       const published = await this.manageConfigVersion.publish(versionId, adminId);
       return ApiResponse.success(res, published);
@@ -168,7 +189,7 @@ export class AdminAIConfigController {
 
   rollbackConfig = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const adminId = (req as any).user?.id || "admin";
+      const adminId = this.getAdminUserId(req);
       const { targetVersionId } = req.body;
       const rolledBack = await this.manageConfigVersion.rollback(targetVersionId, adminId);
       return ApiResponse.success(res, rolledBack);

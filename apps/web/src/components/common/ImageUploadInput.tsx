@@ -3,7 +3,7 @@ import { Upload, X, Loader2, Camera } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { toast } from "@/lib/toast"
-import { useUploadFile } from "@/features/dashboard/hooks/useUpload"
+import { useUploadFile } from "@/lib/upload"
 
 interface ImageUploadInputProps {
   id?: string

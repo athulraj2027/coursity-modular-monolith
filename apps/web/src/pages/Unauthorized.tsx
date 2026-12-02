@@ -1,6 +1,7 @@
 import React from "react"
 import { Link, useNavigate } from "react-router-dom"
-import { useCurrentUser, useLogout } from "@/features/auth"
+import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser"
+import { useLogout } from "@/features/auth/hooks/useLogout"
 import { useConfirmDialog } from "@/hooks/useConfirmDialog"
 import { Button } from "@/components/ui/button"
 import { ShieldAlert, Home, LayoutDashboard, LogOut, Loader2 } from "lucide-react"

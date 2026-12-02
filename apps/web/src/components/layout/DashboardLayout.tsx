@@ -1,11 +1,13 @@
-import React from "react"
+import React, { Suspense } from "react"
 import { Outlet, useLocation } from "react-router-dom"
 import { SidebarProvider, SidebarInset, SidebarTrigger } from "@/components/ui/sidebar"
+import { ErrorBoundary } from "@/components/common/ErrorBoundary"
+import { LoadingScreen } from "@/components/common/LoadingScreen"
 import { AppSidebar } from "./AppSidebar"
 import { Separator } from "@/components/ui/separator"
 import { Shield } from "lucide-react"
 
-import { useCurrentUser } from "@/features/auth"
+import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser"
 
 export interface DashboardLayoutProps {
   role?: "student" | "teacher" | "admin"
@@ -54,7 +56,11 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
 
         {/* Nested Route Outlet */}
         <main className="flex-1 flex flex-col p-6 w-full">
-          {children || <Outlet />}
+          <ErrorBoundary resetKey={location.pathname}>
+            <Suspense fallback={<LoadingScreen fullScreen={false} />}>
+              {children || <Outlet />}
+            </Suspense>
+          </ErrorBoundary>
         </main>
       </SidebarInset>
     </SidebarProvider>

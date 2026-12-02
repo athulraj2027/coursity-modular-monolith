@@ -1,6 +1,7 @@
 import { Link, useLocation, useNavigate } from "react-router-dom"
-import { useLogout, useCurrentUser } from "@/features/auth"
-import { useProfile } from "@/features/profile"
+import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser"
+import { useLogout } from "@/features/auth/hooks/useLogout"
+import { useProfile } from "@/features/profile/hooks/useProfile"
 import { useConfirmDialog } from "@/hooks/useConfirmDialog"
 import {
   Sidebar,
@@ -16,12 +17,12 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar"
 import {
+  APP_BRAND,
   STUDENT_SIDEBAR_GROUPS,
   TEACHER_SIDEBAR_GROUPS,
   ADMIN_SIDEBAR_GROUPS,
   type SidebarNavGroup,
-} from "@/features/dashboard"
-import { HERO_CONTENT } from "@/features/home"
+} from "@/constants"
 import { ThemeToggle } from "@/components/common/ThemeToggle"
 import { LogOut, User, Shield } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -56,7 +57,9 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   const navigate = useNavigate()
   const logout = useLogout()
   const { data: currentUser } = useCurrentUser()
-  const { data: profileData } = useProfile()
+  const { data: profileData } = useProfile({
+    enabled: Boolean(currentUser) && !currentUser?.authProvider,
+  })
   const { state } = useSidebar()
   const isCollapsed = state === "collapsed"
   const { confirm, ConfirmDialog } = useConfirmDialog()
@@ -123,7 +126,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
             {!isCollapsed && (
               <div className="flex flex-col text-left leading-tight">
                 <span className="font-bold text-sm text-neutral-900 dark:text-white tracking-tight">
-                  {HERO_CONTENT.brandName}
+                  {APP_BRAND.name}
                 </span>
                 <span className="text-[10px] uppercase font-semibold tracking-wider text-[#F42A18] flex items-center gap-1">
                   {role === "admin" && <Shield className="w-2.5 h-2.5" />}

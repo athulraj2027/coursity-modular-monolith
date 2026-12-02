@@ -1,6 +1,6 @@
-import { IAIConfigVersionRepository } from "../../domain/repositories/ai-config.repository.interfaces";
+import { IAIConfigVersionQueryRepository } from "../../domain/repositories/ai-config.repository.interfaces";
 import { ISecretsStorageService } from "../../domain/services/ai-config.services.interfaces";
-import { NotFoundError } from "@/app/errors";
+import { AIConfigVersionNotFoundError } from "../../domain/errors/ai-config.errors";
 
 export interface InternalAgentRuntimeConfig {
   agentType: string;
@@ -36,7 +36,7 @@ export interface InternalPublishedRuntimeConfig {
 
 export class GetPublishedInternalConfigUseCase {
   constructor(
-    private readonly versionRepo: IAIConfigVersionRepository,
+    private readonly versionRepo: IAIConfigVersionQueryRepository,
     private readonly secretsStorage: ISecretsStorageService
   ) {}
 
@@ -46,11 +46,7 @@ export class GetPublishedInternalConfigUseCase {
       : await this.versionRepo.findPublished();
 
     if (!configVersion) {
-      throw new NotFoundError(
-        versionId
-          ? `AI Config Version "${versionId}" not found.`
-          : "No published AI configuration found."
-      );
+      throw new AIConfigVersionNotFoundError(versionId);
     }
 
     const agentsMap: Record<string, InternalAgentRuntimeConfig> = {};
@@ -112,7 +108,7 @@ export class GetPublishedInternalConfigUseCase {
     return {
       versionId: configVersion.id,
       version: configVersion.version,
-      name: configVersion.name || `Config v${configVersion.version}`,
+      name: configVersion.name || `v${configVersion.version}`,
       publishedAt: configVersion.publishedAt?.toISOString() || new Date().toISOString(),
       agents: agentsMap,
     };

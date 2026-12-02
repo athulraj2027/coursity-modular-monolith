@@ -1,4 +1,5 @@
 import { NextFunction, Request, Response } from "express";
+import { ZodError } from "zod";
 import { STATUS_CODES } from "../config/status";
 import { AppError } from "../errors/app.error";
 import { ApiResponse } from "@/shared/utils/api-response";
@@ -7,9 +8,11 @@ export default function errorMiddleware(
     err: Error,
     req: Request,
     res: Response,
-    next: NextFunction
+    _next: NextFunction
 ) {
-    console.error(`\n [Error Handler] ${req.method} ${req.url}:`, err);
+    if (process.env.NODE_ENV !== "test") {
+        console.error(`\n [Error Handler] ${req.method} ${req.url}:`, err);
+    }
 
     if (err instanceof AppError) {
         return ApiResponse.error(
@@ -17,6 +20,20 @@ export default function errorMiddleware(
             err.message,
             err.statusCode,
             err.name || "Application Error"
+        );
+    }
+
+    if (err instanceof ZodError) {
+        const errors = err.issues.map((issue) => ({
+            field: issue.path.join(".") || "root",
+            message: issue.message,
+        }));
+        return ApiResponse.error(
+            res,
+            "Validation error",
+            STATUS_CODES.BAD_REQUEST,
+            "ValidationError",
+            errors
         );
     }
 
@@ -31,4 +48,3 @@ export default function errorMiddleware(
         errorDetail
     );
 }
-

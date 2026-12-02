@@ -1,12 +1,15 @@
 import { apiClient } from "@/lib/api-client"
 import { env } from "@/lib/env"
-import { UPLOAD_API_ROUTES } from "../constants/routes.constants"
 import type {
   GetPresignedUrlRequest,
   PresignedUrlApiResponse,
   PresignedUrlData,
   UploadFileOptions,
-} from "../types/upload.types"
+} from "./upload.types"
+
+export const UPLOAD_API_ROUTES = {
+  PRESIGNED_URL: "/upload/presigned-url",
+} as const
 
 const ALLOWED_MIME_MAP: Record<string, string> = {
   pdf: "application/pdf",
@@ -58,7 +61,6 @@ export async function optimizeImageToBlob(
 ): Promise<{ blob: Blob; fileType: string; fileName: string }> {
   const resolvedType = resolveMimeType(file)
 
-  // Only resize and re-encode raster images (PNG, JPG, WebP)
   const isBitmapImage =
     resolvedType === "image/jpeg" ||
     resolvedType === "image/png" ||
@@ -150,7 +152,11 @@ export const uploadApi = {
     })
 
     const uploadUrl = res.data?.uploadUrl || res.uploadUrl
-    const fileUrl = res.data?.fileUrl || (res.data as any)?.publicUrl || res.fileUrl || (res as any)?.publicUrl
+    const fileUrl =
+      res.data?.fileUrl ||
+      (res.data as { publicUrl?: string } | undefined)?.publicUrl ||
+      res.fileUrl ||
+      (res as { publicUrl?: string }).publicUrl
     const key = res.data?.key || res.key || ""
 
     if (!uploadUrl || !fileUrl) {
@@ -223,7 +229,6 @@ export const uploadApi = {
     const uploadUrl = `${env.VITE_API_URL}/upload/local?key=${encodeURIComponent(cleanKey)}`
     await uploadApi.uploadDirectToUrl(uploadUrl, blobOrFile, fileType, onProgress)
 
-    // Return the absolute public URL
     const baseUrl = env.VITE_API_URL.replace(/\/api\/?$/, "")
     return `${baseUrl}/uploads/${cleanKey}`
   },
@@ -241,7 +246,6 @@ export const uploadApi = {
 
     const { blob, fileType, fileName } = await optimizeImageToBlob(file, maxDimension, quality)
 
-    // 1. Get Presigned URL from Backend
     const { uploadUrl, fileUrl, key } = await uploadApi.getPresignedUrl({
       fileName,
       fileType,
@@ -249,7 +253,6 @@ export const uploadApi = {
       fileSize: blob.size,
     })
 
-    // 2. Direct Upload (S3 or Local)
     try {
       await uploadApi.uploadDirectToUrl(uploadUrl, blob, fileType, onProgress)
       return fileUrl
@@ -257,14 +260,15 @@ export const uploadApi = {
       const directErrMsg = directErr instanceof Error ? directErr.message : "Storage error"
       console.warn("Direct upload to primary URL failed, attempting local fallback:", directErrMsg)
 
-      // 3. Fallback to Local Storage endpoint if key is available
       if (key) {
         try {
           const localUrl = await uploadApi.uploadDirectToLocal(key, blob, fileType, onProgress)
           return localUrl
         } catch (localErr: unknown) {
           console.error("Local storage fallback failed:", localErr)
-          throw new Error(`Upload failed: ${directErrMsg}. Local fallback also failed.`)
+          throw new Error(`Upload failed: ${directErrMsg}. Local fallback also failed.`, {
+            cause: localErr,
+          })
         }
       }
 

@@ -11,7 +11,7 @@ import {
 } from "lucide-react"
 import { Label } from "@/components/ui/label"
 import { toast } from "@/lib/toast"
-import { useUploadFile } from "@/features/dashboard/hooks/useUpload"
+import { useUploadFile } from "@/lib/upload"
 
 export interface MultipleCertificatesUploadInputProps {
   id?: string

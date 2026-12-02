@@ -1,7 +1,7 @@
 import { env } from "./env"
 import { queryClient } from "./query-client"
 import { toast } from "./toast"
-import { AUTH_API_ROUTES } from "@/features/auth/constants/routes.constants"
+import { AUTH_API_ROUTES, CURRENT_USER_QUERY_KEY } from "@/constants/auth"
 
 const API_BASE_URL = env.VITE_API_URL
 
@@ -29,9 +29,65 @@ export interface ApiClientOptions extends RequestInit {
    */
   skipIdempotency?: boolean
   /**
+   * Request timeout in milliseconds (defaults to 30000ms). Set to 0 to disable.
+   */
+  timeoutMs?: number
+  /**
    * Internal flag to avoid infinite refresh retry loops.
    */
   _retry?: boolean
+}
+
+const DEFAULT_REQUEST_TIMEOUT_MS = 30_000
+
+function createRequestSignal(
+  callerSignal?: AbortSignal | null,
+  timeoutMs: number = DEFAULT_REQUEST_TIMEOUT_MS
+): {
+  signal: AbortSignal | undefined
+  didTimeout: () => boolean
+  cleanup: () => void
+} {
+  let timedOut = false
+
+  if (!callerSignal && timeoutMs <= 0) {
+    return { signal: undefined, didTimeout: () => false, cleanup: () => {} }
+  }
+
+  const controller = new AbortController()
+  let timeoutId: ReturnType<typeof setTimeout> | undefined
+
+  const onCallerAbort = () => {
+    controller.abort(callerSignal?.reason)
+  }
+
+  if (callerSignal) {
+    if (callerSignal.aborted) {
+      controller.abort(callerSignal.reason)
+    } else {
+      callerSignal.addEventListener("abort", onCallerAbort, { once: true })
+    }
+  }
+
+  if (timeoutMs > 0) {
+    timeoutId = setTimeout(() => {
+      timedOut = true
+      controller.abort(new DOMException("Request timed out", "TimeoutError"))
+    }, timeoutMs)
+  }
+
+  return {
+    signal: controller.signal,
+    didTimeout: () => timedOut,
+    cleanup: () => {
+      if (timeoutId !== undefined) {
+        clearTimeout(timeoutId)
+      }
+      if (callerSignal) {
+        callerSignal.removeEventListener("abort", onCallerAbort)
+      }
+    },
+  }
 }
 
 /**
@@ -107,7 +163,7 @@ export async function refreshAccessToken(): Promise<boolean> {
       const success = response.ok
       if (success) {
         // Automatically sync current user in TanStack Query
-        queryClient.invalidateQueries({ queryKey: ["currentUser"] })
+        queryClient.invalidateQueries({ queryKey: CURRENT_USER_QUERY_KEY })
       }
       return success
     } catch {
@@ -141,7 +197,7 @@ function handleAuthFailure(errorMessage?: string, isBlocked?: boolean) {
     localStorage.removeItem("user")
     localStorage.removeItem("accessToken")
     localStorage.removeItem("refreshToken")
-    queryClient.setQueryData(["currentUser"], null)
+    queryClient.setQueryData(CURRENT_USER_QUERY_KEY, null)
   } catch {
     // ignore
   }
@@ -159,7 +215,15 @@ export async function apiClient<T>(
   endpoint: string,
   options: ApiClientOptions = {}
 ): Promise<T> {
-  const { idempotencyKey, skipIdempotency, _retry, headers: rawHeaders, ...fetchOptions } = options
+  const {
+    idempotencyKey,
+    skipIdempotency,
+    timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS,
+    _retry,
+    headers: rawHeaders,
+    signal: callerSignal,
+    ...fetchOptions
+  } = options
   const url = endpoint.startsWith("http") ? endpoint : `${API_BASE_URL}${endpoint}`
 
   const headers = new Headers(rawHeaders || {})
@@ -179,19 +243,33 @@ export async function apiClient<T>(
     }
   }
 
+  const { signal, didTimeout, cleanup } = createRequestSignal(callerSignal, timeoutMs)
+
   let response: Response
   try {
     response = await fetch(url, {
       ...fetchOptions,
       headers,
+      signal,
       credentials: "include", // For session / httpOnly cookies
     })
   } catch (networkErr: unknown) {
+    if (didTimeout()) {
+      throw new ApiError("Request timed out. Please try again.", 408, networkErr)
+    }
+    if (
+      callerSignal?.aborted ||
+      (networkErr instanceof DOMException && networkErr.name === "AbortError")
+    ) {
+      throw networkErr
+    }
     throw new ApiError(
       "Unable to connect to the server. Please ensure the backend is running.",
       0,
       networkErr
     )
+  } finally {
+    cleanup()
   }
 
   // Check for 401 Unauthorized to trigger automatic cookie token refresh and retry
@@ -209,13 +287,11 @@ export async function apiClient<T>(
     }
   }
 
-  let responseData: unknown = null
   const contentType = response.headers.get("content-type")
-  if (contentType && contentType.includes("application/json")) {
-    responseData = await response.json()
-  } else {
-    responseData = await response.text()
-  }
+  const responseData: unknown =
+    contentType && contentType.includes("application/json")
+      ? await response.json()
+      : await response.text()
 
   if (!response.ok) {
     let errorMessage = ""

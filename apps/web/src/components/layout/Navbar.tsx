@@ -1,15 +1,16 @@
 import React, { useEffect, useState } from "react"
 import { Link, useLocation } from "react-router-dom"
 import {
+  APP_BRAND,
   NAV_LINKS,
   TEACHER_NAV_LINKS,
   type NavCalloutConfig,
-} from "@/constants/navbar"
-import { HERO_CONTENT } from "@/features/home"
+} from "@/constants"
 import { ThemeToggle } from "@/components/common/ThemeToggle"
 import { Sparkles, X, LayoutDashboard, LogOut, Loader2, Heart } from "lucide-react"
-import { useCurrentUser, useLogout } from "@/features/auth"
-import { useWishlistIds } from "@/features/wishlist"
+import { useCurrentUser } from "@/features/auth/hooks/useCurrentUser"
+import { useLogout } from "@/features/auth/hooks/useLogout"
+import { useWishlistIds } from "@/features/wishlist/hooks/useWishlist"
 import { useConfirmDialog } from "@/hooks/useConfirmDialog"
 import { cn } from "@/lib/utils"
 
@@ -163,7 +164,7 @@ export const Navbar: React.FC = () => {
           )}
         >
           <span className="text-2xl font-bold text-neutral-900 dark:text-white">
-            {HERO_CONTENT.brandName}
+            {APP_BRAND.name}
           </span>
         </Link>
 

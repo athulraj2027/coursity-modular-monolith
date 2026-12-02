@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { uploadApi } from "@/features/dashboard/api/upload.api";
+import { uploadApi } from "@/lib/upload";
 import { toast } from "@/lib/toast";
 
 interface CourseMediaUploadProps {

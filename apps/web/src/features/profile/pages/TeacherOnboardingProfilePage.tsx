@@ -24,13 +24,13 @@ import {
   IdentityCardUploadInput,
   CountrySelect,
   PhoneInputWithCountry,
-  SubmitVerificationModal,
   SearchInput,
   QualificationsArrayInput,
   useConfirmDialog,
 } from "@/components/common"
+import { SubmitVerificationModal } from "../components/SubmitVerificationModal"
 import { toast } from "@/lib/toast"
-import { useUploadFile } from "@/features/dashboard/hooks/useUpload"
+import { useUploadFile } from "@/lib/upload"
 import { useProfile, useUpdateTeacherProfile, useSubmitTeacherVerification } from "../hooks/useProfile"
 import { validateTeacherForm } from "../schemas/profile.schema"
 import type { QualificationItem } from "../types/profile.types"

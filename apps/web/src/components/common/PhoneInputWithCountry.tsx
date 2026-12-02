@@ -6,7 +6,7 @@ import {
   getCountryByName,
   getDialCodeForCountry,
   parsePhoneNumber,
-} from "@/features/profile/constants/countries.constants"
+} from "@/constants/countries"
 import { cn } from "@/lib/utils"
 
 export interface PhoneInputWithCountryProps {

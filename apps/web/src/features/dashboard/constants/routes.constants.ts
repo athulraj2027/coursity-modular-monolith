@@ -1,5 +1,5 @@
 /**
- * API route definitions for dashboard, users, and upload features.
+ * API route definitions for dashboard and user management features.
  */
 
 export const USER_API_ROUTES = {
@@ -12,13 +12,8 @@ export const USER_API_ROUTES = {
   APPROVE: (id: string): string => `/users/${id}/approve`,
 } as const
 
-export const UPLOAD_API_ROUTES = {
-  PRESIGNED_URL: "/upload/presigned-url",
-} as const
-
 export const DASHBOARD_API_ROUTES = {
   USERS: USER_API_ROUTES,
-  UPLOAD: UPLOAD_API_ROUTES,
 } as const
 
 export default DASHBOARD_API_ROUTES

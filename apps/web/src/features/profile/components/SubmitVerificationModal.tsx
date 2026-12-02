@@ -10,10 +10,10 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { ModalTemplate } from "./ModalTemplate"
+import { ModalTemplate } from "@/components/common/ModalTemplate"
 
-import type { QualificationItem } from "@/features/profile/types/profile.types"
-import { normalizeQualifications } from "@/features/profile/types/profile.types"
+import type { QualificationItem } from "../types/profile.types"
+import { normalizeQualifications } from "../types/profile.types"
 
 export interface SubmitVerificationModalProps {
   isOpen: boolean

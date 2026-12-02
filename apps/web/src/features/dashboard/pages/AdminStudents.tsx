@@ -15,11 +15,10 @@ import {
 import { Button } from "@/components/ui/button"
 import {
   DataTableTemplate,
-  UserDetailsDrawer,
-  BlockUserModal,
   type TableColumn,
   type TableMetricCard,
 } from "@/components/common"
+import { UserDetailsDrawer, BlockUserModal } from "../components"
 import { useUsers, useBlockUser } from "../hooks/useUsers"
 import { useDebounce } from "@/hooks/use-debounce"
 import type { BackendUser, AuthProvider } from "../types/user-management.types"
